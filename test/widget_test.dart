@@ -1,0 +1,167 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:to_do_list/data/task_store.dart';
+import 'package:to_do_list/main.dart';
+import 'package:to_do_list/screens/profile_screen.dart';
+
+void main() {
+  testWidgets('home shows today progress and completing a task updates it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    expect(find.text('TaskBlast 🚀'), findsOneWidget);
+    expect(find.text('Hey Alex! 🎯'), findsOneWidget);
+    expect(find.text('63%'), findsOneWidget);
+    expect(find.text('5 of 8 missions done today · 63%'), findsOneWidget);
+    expect(find.text('Finish math worksheet'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Mark done').first);
+    await tester.pump();
+
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('6 of 8 missions done today · 75%'), findsOneWidget);
+  });
+
+  testWidgets('category chip filters the list', (tester) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byKey(const Key('chip-study')));
+    await tester.pump();
+
+    expect(find.text('Finish math worksheet'), findsOneWidget);
+    expect(find.text('Read chapter 4'), findsOneWidget);
+    expect(find.text('Walk sparky 🐕'), findsNothing);
+  });
+
+  testWidgets('empty title keeps the add sheet open with an error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byKey(const Key('fab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('📝  New Mission'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Blast Off! Add Mission 🚀'));
+    await tester.tap(find.text('Blast Off! Add Mission 🚀'));
+    await tester.pump();
+
+    expect(
+      find.text('⚠️ Mission needs a name before blastoff!'),
+      findsOneWidget,
+    );
+    expect(find.text('New Mission! 🚀'), findsOneWidget);
+  });
+
+  testWidgets('adding a task returns it to the home list', (tester) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byKey(const Key('fab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('📝  New Mission'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('task-title')), 'Feed the fish');
+    await tester.ensureVisible(find.text('Blast Off! Add Mission 🚀'));
+    await tester.tap(find.text('Blast Off! Add Mission 🚀'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Feed the fish'), findsOneWidget);
+    expect(find.text('5 of 9 missions done today · 56%'), findsOneWidget);
+  });
+
+  testWidgets('tapping a task opens options and allows editing', (tester) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.text('Finish math worksheet'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Mission ✏️'), findsOneWidget);
+    expect(find.text('Delete Mission 🗑️'), findsOneWidget);
+
+    await tester.tap(find.text('Edit Mission ✏️'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Mission ✏️'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('task-title')),
+      'Finish science worksheet',
+    );
+    await tester.ensureVisible(find.text('Save Changes ✅'));
+    await tester.tap(find.text('Save Changes ✅'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Finish science worksheet'), findsOneWidget);
+    expect(find.text('Finish math worksheet'), findsNothing);
+  });
+
+  testWidgets('profile opens from the avatar and shows the streak', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(AvatarBadge));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alex the Great 🌟'), findsOneWidget);
+    expect(find.text('Lvl 12 · Quest Journeyman'), findsOneWidget);
+    expect(find.text('🔥 12 DAY STREAK!'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Task Master'), 200);
+    expect(find.text('Task Master'), findsOneWidget);
+  });
+
+  testWidgets('empty list shows the prompt to add a mission', (tester) async {
+    final store = TaskStore.memory();
+    for (final task in List.of(store.tasks)) {
+      store.deleteTask(task.id);
+    }
+
+    await tester.pumpWidget(TaskBlastApp(store: store));
+
+    expect(find.text('All clear, Captain! 🌟'), findsOneWidget);
+    expect(find.text('Ready to blast off? 🚀'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+  });
+
+  testWidgets('new user sees welcome screen, sets up profile, and starts at 0', (
+    tester,
+  ) async {
+    final store = TaskStore.freshMemory();
+    await tester.pumpWidget(TaskBlastApp(store: store));
+
+    // Welcome screen
+    expect(find.text('Welcome to'), findsOneWidget);
+    expect(find.text('TaskBlast 💥'), findsOneWidget);
+    expect(find.text("Let's Go! 🚀"), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('welcome-lets-go')));
+    await tester.pumpAndSettle();
+
+    // Interactive setup step
+    expect(find.text('Set Up Your Quest! 🎯'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('onboarding-name')), 'Sam');
+    await tester.tap(find.byKey(const Key('avatar-🦊')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('onboarding-finish')));
+    await tester.pumpAndSettle();
+
+    // Home screen with 0 progress and 0 missions
+    expect(find.text('Hey Sam! 🎯'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('All clear, Captain! 🌟'), findsOneWidget);
+    expect(store.lifetimeCompleted, 0);
+    expect(store.streak, 0);
+    expect(store.tasks, isEmpty);
+  });
+
+  test('cannot delete the last remaining category', () {
+    final store = TaskStore.freshMemory();
+    while (store.categories.length > 1) {
+      expect(store.deleteCategory(store.categories.last.id), 0);
+    }
+    expect(store.categories.length, 1);
+    expect(store.deleteCategory(store.categories.first.id), -2);
+    expect(store.categories.length, 1);
+  });
+}

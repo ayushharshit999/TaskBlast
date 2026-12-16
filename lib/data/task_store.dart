@@ -1,0 +1,519 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:to_do_list/models/task_models.dart';
+import 'package:to_do_list/theme/app_colors.dart';
+
+class RemovedTask {
+  const RemovedTask(this.task, this.index);
+
+  final Task task;
+  final int index;
+}
+
+class TaskStore extends ChangeNotifier {
+  TaskStore.memory() : _prefs = null {
+    onboardingComplete = true;
+    _seed();
+  }
+
+  TaskStore.freshMemory() : _prefs = null {
+    _initFresh();
+  }
+
+  TaskStore._(this._prefs);
+
+  static const _storageKey = 'taskblast.state.v3';
+
+  final SharedPreferences? _prefs;
+
+  bool onboardingComplete = false;
+  String name = '';
+  String avatar = '😄';
+  int lifetimeBonus = 0;
+  int studyBonus = 0;
+  int streak = 0;
+  DateTime? lastActive;
+  bool earlyBird = false;
+  final Map<String, int> dailyCounts = {};
+  final List<TaskCategory> categories = [];
+  final List<Task> tasks = [];
+
+  static Future<TaskStore> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final store = TaskStore._(prefs);
+    final raw = prefs.getString(_storageKey);
+    if (raw == null) {
+      store._initFresh();
+      await store._save();
+    } else {
+      store._read(raw);
+    }
+    return store;
+  }
+
+  int get lifetimeCompleted =>
+      lifetimeBonus + tasks.where((task) => task.done).length;
+
+  int get level => 1 + lifetimeCompleted ~/ 10;
+
+  /// XP within the current level (0–9).
+  int get xpInLevel => lifetimeCompleted % 10;
+
+  /// XP required to reach the next level (always 10).
+  int get xpToNextLevel => 10;
+
+  int get studyCompleted =>
+      studyBonus +
+      tasks.where((task) => task.done && task.categoryId == 'study').length;
+
+  int get choresCompleted =>
+      tasks.where((task) => task.done && task.categoryId == 'chores').length;
+
+  ({int done, int total}) get todayProgress {
+    final today = dateOnly(DateTime.now());
+    final todays = tasks.where((task) => isSameDay(task.due, today));
+    return (
+      done: todays.where((task) => task.done).length,
+      total: todays.length,
+    );
+  }
+
+  /// Completion rate (0–100) across all tasks.
+  int get completionRate {
+    final total = tasks.length;
+    if (total == 0) return 0;
+    final done = tasks.where((task) => task.done).length;
+    return (done / total * 100).round();
+  }
+
+  TaskCategory categoryById(String id) {
+    return categories.firstWhere(
+      (category) => category.id == id,
+      orElse: () => categories.first,
+    );
+  }
+
+  List<Task> tasksFor(String? categoryId) {
+    if (categoryId == null) return List.unmodifiable(tasks);
+    return tasks.where((task) => task.categoryId == categoryId).toList();
+  }
+
+  List<({DateTime day, String label, int count})> weekCounts() {
+    final today = dateOnly(DateTime.now());
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return [
+      for (var index = 0; index < 7; index++)
+        (
+          day: monday.add(Duration(days: index)),
+          label: labels[index],
+          count: dailyCounts[dayKey(monday.add(Duration(days: index)))] ?? 0,
+        ),
+    ];
+  }
+
+  void setName(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty || trimmed == name) return;
+    name = trimmed;
+    _persist();
+  }
+
+  void setAvatar(String value) {
+    if (value == avatar) return;
+    avatar = value;
+    _persist();
+  }
+
+  void completeOnboarding({
+    required String name,
+    required String avatar,
+    required List<TaskCategory> selectedCategories,
+  }) {
+    final trimmed = name.trim();
+    this.name = trimmed.isEmpty ? 'Explorer' : trimmed;
+    this.avatar = avatar;
+    categories
+      ..clear()
+      ..addAll(
+        selectedCategories.isEmpty ? _defaultCategories() : selectedCategories,
+      );
+    onboardingComplete = true;
+    _persist();
+  }
+
+  void addTask({
+    required String title,
+    required String categoryId,
+    required DateTime due,
+    required Priority priority,
+    required bool reminder,
+  }) {
+    tasks.insert(
+      0,
+      Task(
+        id: _newId('task'),
+        title: title.trim(),
+        categoryId: categoryId,
+        due: dateOnly(due),
+        priority: priority,
+        reminder: reminder,
+      ),
+    );
+    _persist();
+  }
+
+  void updateCategory({
+    required String id,
+    required String name,
+    required String emoji,
+    required Color color,
+  }) {
+    final index = categories.indexWhere((c) => c.id == id);
+    if (index == -1) return;
+    categories[index] = categories[index].copyWith(
+      name: name.trim(),
+      emoji: emoji,
+      color: color,
+    );
+    _persist();
+  }
+
+  /// Returns 0 if deleted, >0 if tasks still use it, -1 if not found,
+  /// or -2 if it is the last remaining category.
+  int deleteCategory(String id) {
+    final index = categories.indexWhere((c) => c.id == id);
+    if (index == -1) return -1;
+    if (categories.length <= 1) return -2;
+    final inUse = tasks.where((t) => t.categoryId == id).length;
+    if (inUse > 0) return inUse;
+    categories.removeAt(index);
+    _persist();
+    return 0;
+  }
+
+  void addCategory({
+    required String name,
+    required String emoji,
+    required Color color,
+  }) {
+    categories.add(
+      TaskCategory(
+        id: _newId('cat'),
+        name: name.trim(),
+        emoji: emoji,
+        color: color,
+      ),
+    );
+    _persist();
+  }
+
+  void toggleTask(String id) {
+    final index = tasks.indexWhere((task) => task.id == id);
+    if (index == -1) return;
+    final task = tasks[index];
+    if (task.done) {
+      if (task.completedAt != null) _bumpDay(task.completedAt!, -1);
+      tasks[index] = task.copyWith(done: false, clearCompletedAt: true);
+    } else {
+      final when = DateTime.now();
+      tasks[index] = task.copyWith(done: true, completedAt: when);
+      _bumpDay(when, 1);
+      if (when.hour < 8) earlyBird = true;
+      _extendStreak(dateOnly(when));
+    }
+    _persist();
+  }
+
+  void updateTask({
+    required String id,
+    required String title,
+    required String categoryId,
+    required DateTime due,
+    required Priority priority,
+    required bool reminder,
+  }) {
+    final index = tasks.indexWhere((task) => task.id == id);
+    if (index == -1) return;
+    tasks[index] = tasks[index].copyWith(
+      title: title.trim(),
+      categoryId: categoryId,
+      due: dateOnly(due),
+      priority: priority,
+      reminder: reminder,
+    );
+    _persist();
+  }
+
+  RemovedTask? deleteTask(String id) {
+    final index = tasks.indexWhere((task) => task.id == id);
+    if (index == -1) return null;
+    final task = tasks.removeAt(index);
+    if (task.done && task.completedAt != null) {
+      _bumpDay(task.completedAt!, -1);
+    }
+    _persist();
+    return RemovedTask(task, index);
+  }
+
+  void restoreTask(RemovedTask removed) {
+    final index = removed.index.clamp(0, tasks.length);
+    tasks.insert(index, removed.task);
+    if (removed.task.done && removed.task.completedAt != null) {
+      _bumpDay(removed.task.completedAt!, 1);
+    }
+    _persist();
+  }
+
+  void _extendStreak(DateTime day) {
+    final previous = lastActive;
+    if (previous == null) {
+      streak = 1;
+    } else {
+      final gap = day.difference(dateOnly(previous)).inDays;
+      if (gap == 1) {
+        streak += 1;
+      } else if (gap > 1) {
+        streak = 1;
+      }
+    }
+    lastActive = day;
+  }
+
+  void _bumpDay(DateTime when, int delta) {
+    final key = dayKey(when);
+    final next = (dailyCounts[key] ?? 0) + delta;
+    if (next <= 0) {
+      dailyCounts.remove(key);
+    } else {
+      dailyCounts[key] = next;
+    }
+  }
+
+  void _initFresh() {
+    onboardingComplete = false;
+    name = '';
+    avatar = '😄';
+    lifetimeBonus = 0;
+    studyBonus = 0;
+    streak = 0;
+    lastActive = null;
+    earlyBird = false;
+    dailyCounts.clear();
+    categories
+      ..clear()
+      ..addAll(_defaultCategories());
+    tasks.clear();
+  }
+
+  List<TaskCategory> defaultCategories() => _defaultCategories();
+
+  void _seed() {
+    name = 'Alex';
+    lifetimeBonus = 105;
+    studyBonus = 4;
+    streak = 12;
+    lastActive = dateOnly(DateTime.now());
+    earlyBird = true;
+    dailyCounts
+      ..clear()
+      ..addAll(_sampleWeek());
+    categories
+      ..clear()
+      ..addAll(_defaultCategories());
+    tasks
+      ..clear()
+      ..addAll(_sampleTasks());
+  }
+
+  Map<String, int> _sampleWeek() {
+    final today = dateOnly(DateTime.now());
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    const counts = [4, 6, 7, 5, 8, 3, 2];
+    return {
+      for (var index = 0; index < counts.length; index++)
+        dayKey(monday.add(Duration(days: index))): counts[index],
+    };
+  }
+
+  List<TaskCategory> _defaultCategories() {
+    return const [
+      TaskCategory(
+        id: 'study',
+        name: 'Study',
+        emoji: '📚',
+        color: AppColors.studyAccent,
+      ),
+      TaskCategory(
+        id: 'creative',
+        name: 'Creative',
+        emoji: '🎨',
+        color: AppColors.creativeAccent,
+      ),
+      TaskCategory(
+        id: 'chores',
+        name: 'Chores',
+        emoji: '🧹',
+        color: AppColors.choresAccent,
+      ),
+      TaskCategory(
+        id: 'health',
+        name: 'Health',
+        emoji: '❤️',
+        color: AppColors.healthAccent,
+      ),
+      TaskCategory(
+        id: 'personal',
+        name: 'Personal',
+        emoji: '🌟',
+        color: AppColors.personalAccent,
+      ),
+    ];
+  }
+
+  List<Task> _sampleTasks() {
+    final today = dateOnly(DateTime.now());
+    final doneAt = DateTime(today.year, today.month, today.day, 9);
+    Task item({
+      required String id,
+      required String title,
+      required String categoryId,
+      Priority priority = Priority.none,
+      bool done = false,
+      bool reminder = false,
+    }) {
+      return Task(
+        id: id,
+        title: title,
+        categoryId: categoryId,
+        due: today,
+        priority: priority,
+        reminder: reminder,
+        done: done,
+        completedAt: done ? doneAt : null,
+      );
+    }
+
+    return [
+      item(
+        id: 't1',
+        title: 'Finish math worksheet',
+        categoryId: 'study',
+        priority: Priority.high,
+      ),
+      item(
+        id: 't2',
+        title: 'Read chapter 4',
+        categoryId: 'study',
+        priority: Priority.medium,
+        done: true,
+      ),
+      item(
+        id: 't5',
+        title: 'Practice guitar chords 🎸',
+        categoryId: 'creative',
+        priority: Priority.medium,
+        done: true,
+        reminder: true,
+      ),
+      item(
+        id: 't6',
+        title: 'Beat the bonus level with a friend',
+        categoryId: 'personal',
+        priority: Priority.high,
+        done: true,
+      ),
+      item(
+        id: 't4',
+        title: 'Walk sparky 🐕',
+        categoryId: 'chores',
+        priority: Priority.low,
+      ),
+      item(
+        id: 't3',
+        title: 'Clean my room',
+        categoryId: 'chores',
+        done: true,
+      ),
+      item(
+        id: 't7',
+        title: 'Go for a 20-min run 🏃',
+        categoryId: 'health',
+      ),
+      item(
+        id: 't8',
+        title: 'Sketch a comic page',
+        categoryId: 'creative',
+        priority: Priority.medium,
+        done: true,
+      ),
+    ];
+  }
+
+  void _read(String raw) {
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    onboardingComplete = json['onboardingComplete'] as bool? ?? true;
+    name = json['name'] as String? ?? 'Explorer';
+    avatar = json['avatar'] as String? ?? '😄';
+    lifetimeBonus = (json['lifetimeBonus'] as num?)?.toInt() ?? 0;
+    studyBonus = (json['studyBonus'] as num?)?.toInt() ??
+        (json['schoolBonus'] as num?)?.toInt() ?? 0;
+    streak = (json['streak'] as num?)?.toInt() ?? 0;
+    lastActive = json['lastActive'] == null
+        ? null
+        : dateFromKey(json['lastActive'] as String);
+    earlyBird = json['earlyBird'] as bool? ?? false;
+    dailyCounts
+      ..clear()
+      ..addAll(
+        (json['dailyCounts'] as Map<String, dynamic>? ?? {}).map(
+          (key, value) => MapEntry(key, (value as num).toInt()),
+        ),
+      );
+    categories
+      ..clear()
+      ..addAll(
+        (json['categories'] as List<dynamic>? ?? []).map(
+          (item) => TaskCategory.fromJson(item as Map<String, dynamic>),
+        ),
+      );
+    tasks
+      ..clear()
+      ..addAll(
+        (json['tasks'] as List<dynamic>? ?? []).map(
+          (item) => Task.fromJson(item as Map<String, dynamic>),
+        ),
+      );
+    if (categories.isEmpty) categories.addAll(_defaultCategories());
+  }
+
+  void _persist() {
+    notifyListeners();
+    _save();
+  }
+
+  Future<void> _save() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setString(_storageKey, jsonEncode(_toJson()));
+  }
+
+  Map<String, dynamic> _toJson() => {
+    'onboardingComplete': onboardingComplete,
+    'name': name,
+    'avatar': avatar,
+    'lifetimeBonus': lifetimeBonus,
+    'studyBonus': studyBonus,
+    'streak': streak,
+    'lastActive': lastActive == null ? null : dayKey(lastActive!),
+    'earlyBird': earlyBird,
+    'dailyCounts': dailyCounts,
+    'categories': categories.map((category) => category.toJson()).toList(),
+    'tasks': tasks.map((task) => task.toJson()).toList(),
+  };
+
+  String _newId(String prefix) =>
+      '$prefix-${DateTime.now().microsecondsSinceEpoch}';
+}
