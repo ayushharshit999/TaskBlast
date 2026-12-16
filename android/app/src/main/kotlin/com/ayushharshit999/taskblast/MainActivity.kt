@@ -1,4 +1,4 @@
-package com.example.to_do_list
+package com.ayushharshit999.taskblast
 
 import io.flutter.embedding.android.FlutterActivity
 
