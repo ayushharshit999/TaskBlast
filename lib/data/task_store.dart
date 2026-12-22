@@ -73,7 +73,15 @@ class TaskStore extends ChangeNotifier {
 
   ({int done, int total}) get todayProgress {
     final today = dateOnly(DateTime.now());
-    final todays = tasks.where((task) => isSameDay(task.due, today));
+    bool countsForToday(Task task) {
+      if (task.done) {
+        final completedDay = task.completedAt ?? task.due;
+        return isSameDay(completedDay, today);
+      }
+      return isSameDay(task.due, today);
+    }
+
+    final todays = tasks.where(countsForToday);
     return (
       done: todays.where((task) => task.done).length,
       total: todays.length,

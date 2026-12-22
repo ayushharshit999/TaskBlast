@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/main.dart';
+import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
 
 void main() {
@@ -204,6 +205,46 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('LOCKED BADGE'), findsNothing);
+    },
+  );
+
+  test(
+    'completing a task due on another day adds to today count, not due day count',
+    () {
+      final store = TaskStore.freshMemory();
+      final today = DateTime.now();
+      final tomorrow = today.add(const Duration(days: 1));
+      final yesterday = today.subtract(const Duration(days: 1));
+
+      // Task due tomorrow, not done yet -> not in today's progress.
+      store.addTask(
+        title: 'Future mission',
+        categoryId: 'study',
+        due: tomorrow,
+        priority: Priority.none,
+        reminder: false,
+      );
+      expect(store.todayProgress, (done: 0, total: 0));
+
+      // Complete it today -> counted in today's done & total.
+      final futureTaskId = store.tasks.first.id;
+      store.toggleTask(futureTaskId);
+      expect(store.todayProgress, (done: 1, total: 1));
+
+      // A task due today that was already completed yesterday -> not counted today.
+      store.tasks.add(
+        Task(
+          id: 'done-yesterday',
+          title: 'Early completion',
+          categoryId: 'study',
+          due: DateTime(today.year, today.month, today.day),
+          priority: Priority.none,
+          reminder: false,
+          done: true,
+          completedAt: yesterday,
+        ),
+      );
+      expect(store.todayProgress, (done: 1, total: 1));
     },
   );
 }
