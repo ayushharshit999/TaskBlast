@@ -164,4 +164,46 @@ void main() {
     expect(store.deleteCategory(store.categories.first.id), -2);
     expect(store.categories.length, 1);
   });
+
+  testWidgets(
+    'tapping a locked badge shows unlock criteria and tapping anywhere dismisses it',
+    (tester) async {
+      final store = TaskStore.freshMemory();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ProfileScreen(store: store)),
+        ),
+      );
+
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Task Master'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LOCKED BADGE'), findsOneWidget);
+      expect(find.text('HOW TO UNLOCK'), findsOneWidget);
+      expect(find.text('Complete 100 missions in total.'), findsOneWidget);
+      expect(find.text('Progress: 0 / 100 missions'), findsOneWidget);
+
+      // Tap outside the box (top-left corner of screen) to dismiss.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LOCKED BADGE'), findsNothing);
+
+      // Open another locked badge and tap inside the box to dismiss.
+      await tester.tap(find.text('Early Bird'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Complete any mission before 8:00 AM.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('HOW TO UNLOCK'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LOCKED BADGE'), findsNothing);
+    },
+  );
 }

@@ -447,6 +447,24 @@ class _WeekBar extends StatelessWidget {
 
 // ── Badges grid ────────────────────────────────────────────────────────────
 
+class _BadgeInfo {
+  const _BadgeInfo({
+    required this.emoji,
+    required this.title,
+    required this.detail,
+    required this.criteria,
+    required this.unlocked,
+    this.progressText,
+  });
+
+  final String emoji;
+  final String title;
+  final String detail;
+  final String criteria;
+  final bool unlocked;
+  final String? progressText;
+}
+
 class _BadgeGrid extends StatelessWidget {
   const _BadgeGrid({required this.store});
 
@@ -455,41 +473,52 @@ class _BadgeGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badges = [
-      (
+      _BadgeInfo(
         emoji: '🌅',
         title: 'Early Bird',
         detail: 'Done before 8 AM',
+        criteria: 'Complete any mission before 8:00 AM.',
         unlocked: store.earlyBird,
       ),
-      (
+      _BadgeInfo(
         emoji: '🏆',
         title: 'Task Master',
         detail: '100 Missions Done',
+        criteria: 'Complete 100 missions in total.',
         unlocked: store.lifetimeCompleted >= 100,
+        progressText: '${store.lifetimeCompleted.clamp(0, 100)} / 100 missions',
       ),
-      (
+      _BadgeInfo(
         emoji: '🔥',
         title: '7-Day Streak',
         detail: 'No days missed',
+        criteria: 'Keep a 7-day streak without missing a day.',
         unlocked: store.streak >= 7,
+        progressText: '${store.streak.clamp(0, 7)} / 7 days',
       ),
-      (
+      _BadgeInfo(
         emoji: '📚',
         title: 'Bookworm',
         detail: '10 Study Tasks',
+        criteria: 'Complete 10 missions in the Study category.',
         unlocked: store.studyCompleted >= 10,
+        progressText: '${store.studyCompleted.clamp(0, 10)} / 10 Study tasks',
       ),
-      (
+      _BadgeInfo(
         emoji: '🧹',
         title: 'Neat Freak',
         detail: '5 Chore Tasks',
+        criteria: 'Complete 5 missions in the Chores category.',
         unlocked: store.choresCompleted >= 5,
+        progressText: '${store.choresCompleted.clamp(0, 5)} / 5 Chore tasks',
       ),
-      (
+      _BadgeInfo(
         emoji: '🚀',
         title: 'Blast Master',
         detail: 'Level 5 reached',
+        criteria: 'Reach Level 5 by earning XP from missions.',
         unlocked: store.level >= 5,
+        progressText: 'Level ${store.level} / 5',
       ),
     ];
 
@@ -502,62 +531,244 @@ class _BadgeGrid extends StatelessWidget {
       childAspectRatio: 0.9,
       children: [
         for (final badge in badges)
-          Opacity(
-            opacity: badge.unlocked ? 1.0 : 0.4,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: _cardDecoration(
-                color: badge.unlocked
-                    ? AppColors.accentSubtle
-                    : AppColors.surface,
-                borderColor: badge.unlocked
-                    ? AppColors.accent
-                    : AppColors.borderSubtle,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: badge.unlocked
-                          ? AppColors.surface
-                          : AppColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(12),
+          GestureDetector(
+            onTap: badge.unlocked
+                ? null
+                : () => _showLockedBadgeCriteria(context, badge),
+            child: Opacity(
+              opacity: badge.unlocked ? 1.0 : 0.4,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: _cardDecoration(
+                  color: badge.unlocked
+                      ? AppColors.accentSubtle
+                      : AppColors.surface,
+                  borderColor: badge.unlocked
+                      ? AppColors.accent
+                      : AppColors.borderSubtle,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: badge.unlocked
+                            ? AppColors.surface
+                            : AppColors.borderSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: badge.unlocked
+                          ? Text(
+                              badge.emoji,
+                              style: const TextStyle(fontSize: 24),
+                            )
+                          : const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 20,
+                              color: AppColors.muted,
+                            ),
                     ),
-                    child: badge.unlocked
-                        ? Text(
-                            badge.emoji,
-                            style: const TextStyle(fontSize: 24),
-                          )
-                        : const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 20,
-                            color: AppColors.muted,
-                          ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    badge.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AppText.label.copyWith(fontSize: 12),
-                  ),
-                  Text(
-                    badge.unlocked ? badge.detail : 'Locked',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AppText.greeting.copyWith(fontSize: 10),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      badge.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppText.label.copyWith(fontSize: 12),
+                    ),
+                    Text(
+                      badge.unlocked ? badge.detail : 'Locked',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppText.greeting.copyWith(fontSize: 10),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
       ],
+    );
+  }
+
+  void _showLockedBadgeCriteria(BuildContext context, _BadgeInfo badge) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss badge criteria',
+      barrierColor: AppColors.scrim,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(dialogContext).pop(),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: hardShadowCard(
+                      color: AppColors.surface,
+                      radius: 24,
+                      shadowOffset: 6,
+                      borderColor: AppColors.ink,
+                      borderWidth: 2,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.warningSubtle,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: AppColors.ink,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 14,
+                                color: AppColors.ink,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'LOCKED BADGE',
+                                style: AppText.section.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          width: 68,
+                          height: 68,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.canvas,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.ink,
+                              width: 2,
+                            ),
+                          ),
+                          child: Text(
+                            badge.emoji,
+                            style: const TextStyle(fontSize: 34),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          badge.title,
+                          textAlign: TextAlign.center,
+                          style: AppText.title,
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySubtle,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.ink,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'HOW TO UNLOCK',
+                                style: AppText.section.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.primaryHover,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                badge.criteria,
+                                textAlign: TextAlign.center,
+                                style: AppText.body.copyWith(
+                                  fontSize: 15,
+                                  height: 1.35,
+                                ),
+                              ),
+                              if (badge.progressText != null) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: AppColors.borderSubtle,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Progress: ${badge.progressText}',
+                                    style: AppText.label.copyWith(
+                                      fontSize: 12,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Tap anywhere to close',
+                          style: AppText.greeting.copyWith(
+                            fontSize: 12,
+                            color: AppColors.subtle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeIn,
+        );
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }
