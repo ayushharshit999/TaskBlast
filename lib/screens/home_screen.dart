@@ -6,6 +6,7 @@ import 'package:to_do_list/screens/manage_categories_screen.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
+import 'package:to_do_list/widgets/completion_celebration.dart';
 import 'package:to_do_list/widgets/task_tile.dart';
 
 class AppShell extends StatefulWidget {
@@ -18,9 +19,30 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  static const _celebrationMessages = [
+    'Boom! Mission crushed! 💥',
+    'Awesome job, Captain! 🚀',
+    'Mission accomplished! 🌟',
+    'Nailed it! Way to go! ⚡',
+    'Streak power! Keep going! 🔥',
+  ];
+
   int _tab = 0;
   bool _menuOpen = false;
   String? _filterId;
+  int _celebrationIndex = 0;
+  OverlayEntry? _celebrationEntry;
+
+  @override
+  void dispose() {
+    _removeCelebration();
+    super.dispose();
+  }
+
+  void _removeCelebration() {
+    _celebrationEntry?.remove();
+    _celebrationEntry = null;
+  }
 
   void _setTab(int tab) {
     setState(() {
@@ -44,8 +66,44 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _toggleTask(String id) {
-    HapticFeedback.lightImpact();
+    final taskIndex = widget.store.tasks.indexWhere((t) => t.id == id);
+    final completing =
+        taskIndex != -1 && !widget.store.tasks[taskIndex].done;
+
+    if (completing) {
+      HapticFeedback.mediumImpact();
+      SystemSound.play(SystemSoundType.click);
+    } else {
+      HapticFeedback.lightImpact();
+    }
+
     widget.store.toggleTask(id);
+
+    if (completing && mounted) {
+      final progress = widget.store.todayProgress;
+      final allTodayDone = progress.total > 0 && progress.done == progress.total;
+      final message = allTodayDone
+          ? "All today's missions complete! 🏆"
+          : _celebrationMessages[
+              _celebrationIndex++ % _celebrationMessages.length];
+      _showCelebration(message);
+    }
+  }
+
+  void _showCelebration(String message) {
+    _removeCelebration();
+    late final OverlayEntry entry;
+    entry = createCompletionCelebrationEntry(
+      message: message,
+      xp: 10,
+      onFinished: () {
+        if (_celebrationEntry == entry) {
+          _removeCelebration();
+        }
+      },
+    );
+    _celebrationEntry = entry;
+    Overlay.of(context).insert(entry);
   }
 
   void _deleteTask(Task task) {

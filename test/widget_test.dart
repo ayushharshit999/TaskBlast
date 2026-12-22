@@ -247,4 +247,28 @@ void main() {
       expect(store.todayProgress, (done: 1, total: 1));
     },
   );
+
+  testWidgets(
+    'completing a task shows a celebratory message banner that auto-dismisses',
+    (tester) async {
+      await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+      await tester.tap(find.bySemanticsLabel('Mark done').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Boom! Mission crushed! 💥'), findsOneWidget);
+      expect(find.text('+10 XP'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Boom! Mission crushed! 💥'), findsNothing);
+      expect(find.text('+10 XP'), findsNothing);
+
+      // Unchecking does not show the celebration banner.
+      await tester.tap(find.bySemanticsLabel('Mark not done').first);
+      await tester.pump();
+      expect(find.text('+10 XP'), findsNothing);
+    },
+  );
 }

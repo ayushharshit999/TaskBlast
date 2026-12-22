@@ -28,7 +28,9 @@ class TaskTile extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
         constraints: const BoxConstraints(minHeight: 78),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
@@ -143,22 +145,34 @@ class _CheckBox extends StatelessWidget {
           width: 44,
           height: 44,
           child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: done ? color : Colors.transparent,
-                // Square with rounded corners (8px) per design spec
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: done ? color : AppColors.ink,
-                  width: 2,
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(done),
+              tween: Tween(begin: done ? 0.72 : 1.0, end: 1.0),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: done ? color : Colors.transparent,
+                  // Square with rounded corners (8px) per design spec
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: done ? color : AppColors.ink,
+                    width: 2,
+                  ),
                 ),
+                child: done
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      )
+                    : null,
               ),
-              child: done
-                  ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
-                  : null,
             ),
           ),
         ),
