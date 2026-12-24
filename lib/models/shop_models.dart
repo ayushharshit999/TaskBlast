@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
-enum ShopCategory { powerUp, avatar, frame, celebration }
+enum ShopCategory { powerUp, avatar, frame, celebration, theme }
 
 class ShopItem {
   const ShopItem({
@@ -25,6 +25,7 @@ class ShopItem {
 
 const defaultFrameId = 'frame_default';
 const defaultCelebrationId = 'celebration_confetti';
+const defaultThemeId = 'theme_classic';
 
 const shopCatalog = <ShopItem>[
   // Power-ups
@@ -166,6 +167,53 @@ const shopCatalog = <ShopItem>[
     emoji: '🪙',
     price: 150,
     category: ShopCategory.celebration,
+  ),
+
+  // App themes
+  ShopItem(
+    id: defaultThemeId,
+    title: 'Classic Cream',
+    description: 'Warm cream & hot pink.',
+    emoji: '🥐',
+    price: 0,
+    category: ShopCategory.theme,
+    frameColors: [Color(0xFFFBF6EE), Color(0xFFFF4181)],
+  ),
+  ShopItem(
+    id: 'theme_mint',
+    title: 'Matcha Mint',
+    description: 'Fresh mint & sky accents.',
+    emoji: '🍵',
+    price: 150,
+    category: ShopCategory.theme,
+    frameColors: [Color(0xFFECFDF5), Color(0xFF10B981)],
+  ),
+  ShopItem(
+    id: 'theme_ocean',
+    title: 'Oceanic',
+    description: 'Cool sky blue & violet.',
+    emoji: '🌊',
+    price: 180,
+    category: ShopCategory.theme,
+    frameColors: [Color(0xFFEFF6FF), Color(0xFF0EA5E9)],
+  ),
+  ShopItem(
+    id: 'theme_cyber',
+    title: 'Cyber Pink',
+    description: 'Vibrant pink & lavender.',
+    emoji: '👾',
+    price: 200,
+    category: ShopCategory.theme,
+    frameColors: [Color(0xFFFDF2F8), Color(0xFFEC4899)],
+  ),
+  ShopItem(
+    id: 'theme_midnight',
+    title: 'Midnight Dark',
+    description: 'Sleek dark mode quest.',
+    emoji: '🌙',
+    price: 250,
+    category: ShopCategory.theme,
+    frameColors: [Color(0xFF141720), Color(0xFFFF4181)],
   ),
 ];
 

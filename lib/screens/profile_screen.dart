@@ -13,6 +13,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
     final week = store.weekCounts();
     final maxCount = week.fold<int>(
       1,
@@ -25,8 +26,11 @@ class ProfileScreen extends StatelessWidget {
         // ── Screen title ─────────────────────────────────────────────
         Row(
           children: [
-            const Expanded(
-              child: Text('My Quest Stats 🏆', style: AppText.logo),
+            Expanded(
+              child: Text(
+                'My Quest Stats 🏆',
+                style: AppText.logo.copyWith(color: palette.ink),
+              ),
             ),
             Semantics(
               button: true,
@@ -191,6 +195,7 @@ class _ProfileHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
     final xpFraction = store.xpToNextLevel == 0
         ? 0.0
         : store.xpInLevel / store.xpToNextLevel;
@@ -198,7 +203,10 @@ class _ProfileHero extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(
+        color: palette.surface,
+        borderColor: palette.ink,
+      ),
       child: Column(
         children: [
           GestureDetector(
@@ -216,13 +224,13 @@ class _ProfileHero extends StatelessWidget {
             child: Text(
               '${store.name} the Great 🌟',
               textAlign: TextAlign.center,
-              style: AppText.title,
+              style: AppText.title.copyWith(color: palette.ink),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             'Lvl ${store.level} · ${rankFor(store.level)}',
-            style: AppText.greeting,
+            style: AppText.greeting.copyWith(color: palette.muted),
           ),
           const SizedBox(height: 10),
           // Streak & coin pills

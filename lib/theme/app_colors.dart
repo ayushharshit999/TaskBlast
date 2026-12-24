@@ -174,3 +174,160 @@ abstract final class AppText {
     color: Colors.white,
   );
 }
+
+/// Theme-aware color palette injected via [ThemeData.extensions].
+class AppThemePalette extends ThemeExtension<AppThemePalette> {
+  const AppThemePalette({
+    required this.id,
+    required this.isDark,
+    required this.canvas,
+    required this.surface,
+    required this.ink,
+    required this.muted,
+    required this.primary,
+    required this.primarySubtle,
+    required this.accent,
+    required this.accentSubtle,
+    required this.track,
+    required this.borderSubtle,
+  });
+
+  final String id;
+  final bool isDark;
+  final Color canvas;
+  final Color surface;
+  final Color ink;
+  final Color muted;
+  final Color primary;
+  final Color primarySubtle;
+  final Color accent;
+  final Color accentSubtle;
+  final Color track;
+  final Color borderSubtle;
+
+  static const classic = AppThemePalette(
+    id: 'theme_classic',
+    isDark: false,
+    canvas: AppColors.canvas,
+    surface: AppColors.surface,
+    ink: AppColors.ink,
+    muted: AppColors.muted,
+    primary: AppColors.primary,
+    primarySubtle: AppColors.primarySubtle,
+    accent: AppColors.accent,
+    accentSubtle: AppColors.accentSubtle,
+    track: AppColors.track,
+    borderSubtle: AppColors.borderSubtle,
+  );
+
+  static const mint = AppThemePalette(
+    id: 'theme_mint',
+    isDark: false,
+    canvas: Color(0xFFECFDF5),
+    surface: Color(0xFFFFFFFF),
+    ink: Color(0xFF1E293B),
+    muted: Color(0xFF64748B),
+    primary: Color(0xFF10B981),
+    primarySubtle: Color(0xFFD1FAE5),
+    accent: Color(0xFF0EA5E9),
+    accentSubtle: Color(0xFFE0F2FE),
+    track: Color(0xFFD1FAE5),
+    borderSubtle: Color(0xFFA7F3D0),
+  );
+
+  static const ocean = AppThemePalette(
+    id: 'theme_ocean',
+    isDark: false,
+    canvas: Color(0xFFEFF6FF),
+    surface: Color(0xFFFFFFFF),
+    ink: Color(0xFF1E293B),
+    muted: Color(0xFF64748B),
+    primary: Color(0xFF0EA5E9),
+    primarySubtle: Color(0xFFE0F2FE),
+    accent: Color(0xFF8B5CF6),
+    accentSubtle: Color(0xFFEDE9FE),
+    track: Color(0xFFDBEAFE),
+    borderSubtle: Color(0xFFBFDBFE),
+  );
+
+  static const cyber = AppThemePalette(
+    id: 'theme_cyber',
+    isDark: false,
+    canvas: Color(0xFFFDF2F8),
+    surface: Color(0xFFFFFFFF),
+    ink: Color(0xFF2C1E38),
+    muted: Color(0xFF7C5C8A),
+    primary: Color(0xFFEC4899),
+    primarySubtle: Color(0xFFFCE7F3),
+    accent: Color(0xFF8B5CF6),
+    accentSubtle: Color(0xFFEDE9FE),
+    track: Color(0xFFFBCFE8),
+    borderSubtle: Color(0xFFF5D0FE),
+  );
+
+  static const midnight = AppThemePalette(
+    id: 'theme_midnight',
+    isDark: true,
+    canvas: Color(0xFF141720),
+    surface: Color(0xFF1E2330),
+    ink: Color(0xFFF3F4F6),
+    muted: Color(0xFF9CA3AF),
+    primary: Color(0xFFFF4181),
+    primarySubtle: Color(0xFF3B1D2E),
+    accent: Color(0xFF10B981),
+    accentSubtle: Color(0xFF12352B),
+    track: Color(0xFF2A3042),
+    borderSubtle: Color(0xFF2E3548),
+  );
+
+  static AppThemePalette forId(String id) {
+    return switch (id) {
+      'theme_mint' => mint,
+      'theme_ocean' => ocean,
+      'theme_cyber' => cyber,
+      'theme_midnight' => midnight,
+      _ => classic,
+    };
+  }
+
+  static AppThemePalette of(BuildContext context) {
+    return Theme.of(context).extension<AppThemePalette>() ?? classic;
+  }
+
+  @override
+  AppThemePalette copyWith({
+    String? id,
+    bool? isDark,
+    Color? canvas,
+    Color? surface,
+    Color? ink,
+    Color? muted,
+    Color? primary,
+    Color? primarySubtle,
+    Color? accent,
+    Color? accentSubtle,
+    Color? track,
+    Color? borderSubtle,
+  }) {
+    return AppThemePalette(
+      id: id ?? this.id,
+      isDark: isDark ?? this.isDark,
+      canvas: canvas ?? this.canvas,
+      surface: surface ?? this.surface,
+      ink: ink ?? this.ink,
+      muted: muted ?? this.muted,
+      primary: primary ?? this.primary,
+      primarySubtle: primarySubtle ?? this.primarySubtle,
+      accent: accent ?? this.accent,
+      accentSubtle: accentSubtle ?? this.accentSubtle,
+      track: track ?? this.track,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+    );
+  }
+
+  @override
+  AppThemePalette lerp(ThemeExtension<AppThemePalette>? other, double t) {
+    if (other is! AppThemePalette) return this;
+    return t < 0.5 ? this : other;
+  }
+}

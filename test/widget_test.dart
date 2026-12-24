@@ -5,6 +5,7 @@ import 'package:to_do_list/main.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
 void main() {
@@ -418,4 +419,18 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('buying and equipping a theme updates the app palette', (
+    tester,
+  ) async {
+    final store = TaskStore.memory();
+    store.coins = 300;
+    final midnight = shopCatalog.firstWhere((i) => i.id == 'theme_midnight');
+    expect(store.purchaseItem(midnight), isTrue);
+    expect(store.activeThemeId, 'theme_midnight');
+
+    await tester.pumpWidget(TaskBlastApp(store: store));
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, AppThemePalette.midnight.canvas);
+  });
 }

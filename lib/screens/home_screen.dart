@@ -159,8 +159,9 @@ class _AppShellState extends State<AppShell> {
                 widget.store.categories.any((c) => c.id == _filterId)
             ? _filterId
             : null;
+        final palette = AppThemePalette.of(context);
         return Scaffold(
-          backgroundColor: AppColors.canvas,
+          backgroundColor: palette.canvas,
           body: Stack(
             children: [
               SafeArea(
@@ -241,6 +242,7 @@ class _HomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
     final progress = store.todayProgress;
     final emptyAll = store.tasks.isEmpty;
     final visible = store.tasksFor(filterId);
@@ -257,9 +259,15 @@ class _HomeBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('TaskBlast 🚀', style: AppText.logo),
+                  Text(
+                    'TaskBlast 🚀',
+                    style: AppText.logo.copyWith(color: palette.ink),
+                  ),
                   const SizedBox(height: 2),
-                  Text('Hey ${store.name}! 🎯', style: AppText.greeting),
+                  Text(
+                    'Hey ${store.name}! 🎯',
+                    style: AppText.greeting.copyWith(color: palette.muted),
+                  ),
                 ],
               ),
             ),

@@ -17,27 +17,33 @@ class TaskBlastApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TaskBlast',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: AppText.family,
-        scaffoldBackgroundColor: AppColors.canvas,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          surface: AppColors.canvas,
-        ),
-        snackBarTheme: const SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-        ),
-      ),
-      home: ListenableBuilder(
-        listenable: store,
-        builder: (context, _) => store.onboardingComplete
-            ? AppShell(store: store)
-            : WelcomeScreen(store: store),
-      ),
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final palette = AppThemePalette.forId(store.activeThemeId);
+        return MaterialApp(
+          title: 'TaskBlast',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: palette.isDark ? Brightness.dark : Brightness.light,
+            fontFamily: AppText.family,
+            scaffoldBackgroundColor: palette.canvas,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: palette.primary,
+              brightness: palette.isDark ? Brightness.dark : Brightness.light,
+              surface: palette.canvas,
+            ),
+            snackBarTheme: const SnackBarThemeData(
+              behavior: SnackBarBehavior.floating,
+            ),
+            extensions: [palette],
+          ),
+          home: store.onboardingComplete
+              ? AppShell(store: store)
+              : WelcomeScreen(store: store),
+        );
+      },
     );
   }
 }

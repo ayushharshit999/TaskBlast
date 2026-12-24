@@ -18,8 +18,14 @@ class TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
     final cardBg = task.done
-        ? AppColors.surface
+        ? palette.surface
+        : palette.isDark
+        ? Color.alphaBlend(
+            category.color.withValues(alpha: 0.20),
+            palette.surface,
+          )
         : AppColors.categoryBg(category.color);
 
     final dueLabel = isSameDay(task.due, DateTime.now())
@@ -36,11 +42,11 @@ class TaskTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.ink, width: 2),
-          boxShadow: const [
+          border: Border.all(color: palette.ink, width: 2),
+          boxShadow: [
             BoxShadow(
-              color: AppColors.ink,
-              offset: Offset(0, 4),
+              color: palette.ink,
+              offset: const Offset(0, 4),
               blurRadius: 0,
             ),
           ],
@@ -50,6 +56,7 @@ class TaskTile extends StatelessWidget {
             _CheckBox(
               done: task.done,
               color: category.color,
+              borderColor: palette.ink,
               onTap: onToggle,
               label: task.done ? 'Mark not done' : 'Mark done',
             ),
@@ -65,13 +72,16 @@ class TaskTile extends StatelessWidget {
                     style: AppText.body.copyWith(
                       decoration: task.done ? TextDecoration.lineThrough : null,
                       decorationThickness: 2,
-                      color: task.done ? AppColors.muted : AppColors.ink,
+                      color: task.done ? palette.muted : palette.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${category.emoji} ${category.name}$dueLabel',
-                    style: AppText.greeting.copyWith(fontSize: 13),
+                    style: AppText.greeting.copyWith(
+                      fontSize: 13,
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ),
@@ -124,12 +134,14 @@ class _CheckBox extends StatelessWidget {
   const _CheckBox({
     required this.done,
     required this.color,
+    required this.borderColor,
     required this.onTap,
     required this.label,
   });
 
   final bool done;
   final Color color;
+  final Color borderColor;
   final VoidCallback onTap;
   final String label;
 
@@ -161,7 +173,7 @@ class _CheckBox extends StatelessWidget {
                   // Square with rounded corners (8px) per design spec
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: done ? color : AppColors.ink,
+                    color: done ? color : borderColor,
                     width: 2,
                   ),
                 ),

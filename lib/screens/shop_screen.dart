@@ -26,12 +26,16 @@ class ShopScreen extends StatelessWidget {
     final celebrations = shopCatalog
         .where((i) => i.category == ShopCategory.celebration)
         .toList();
+    final themes = shopCatalog
+        .where((i) => i.category == ShopCategory.theme)
+        .toList();
+    final palette = AppThemePalette.of(context);
 
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.canvas,
+          backgroundColor: palette.canvas,
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -45,18 +49,23 @@ class ShopScreen extends StatelessWidget {
                         height: 44,
                         alignment: Alignment.center,
                         decoration: hardShadowCard(
+                          color: palette.surface,
+                          borderColor: palette.ink,
                           radius: 14,
                           shadowOffset: 3,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.arrow_back_rounded,
-                          color: AppColors.ink,
+                          color: palette.ink,
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('Quest Shop 🛒', style: AppText.title),
+                    Expanded(
+                      child: Text(
+                        'Quest Shop 🛒',
+                        style: AppText.title.copyWith(color: palette.ink),
+                      ),
                     ),
                     CoinPill(coins: store.coins),
                   ],
@@ -172,6 +181,53 @@ class ShopScreen extends StatelessWidget {
                           child: Text(
                             item.emoji,
                             style: const TextStyle(fontSize: 26),
+                          ),
+                        ),
+                        onTap: () => _handleCosmeticTap(context, item),
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: 22),
+
+                // ── App Themes ─────────────────────────────────────────────
+                Text(
+                  'APP THEMES 🎨',
+                  style: AppText.section.copyWith(color: palette.muted),
+                ),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.88,
+                  children: [
+                    for (final item in themes)
+                      _CosmeticCard(
+                        item: item,
+                        unlocked: store.isItemUnlocked(item),
+                        equipped: store.activeThemeId == item.id,
+                        canAfford: store.coins >= item.price,
+                        preview: Container(
+                          width: 52,
+                          height: 52,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors:
+                                  item.frameColors ??
+                                  const [AppColors.canvas, AppColors.primary],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(color: palette.ink, width: 2),
+                          ),
+                          child: Text(
+                            item.emoji,
+                            style: const TextStyle(fontSize: 24),
                           ),
                         ),
                         onTap: () => _handleCosmeticTap(context, item),
@@ -343,20 +399,21 @@ class _CosmeticCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
     final bgColor = equipped
-        ? AppColors.accentSubtle
+        ? palette.accentSubtle
         : unlocked
-        ? AppColors.surfaceTint
-        : AppColors.surface;
+        ? palette.surface
+        : palette.surface;
 
     final String ctaText;
     final Color ctaColor;
     if (equipped) {
       ctaText = 'Equipped ✓';
-      ctaColor = AppColors.accent;
+      ctaColor = palette.accent;
     } else if (unlocked) {
       ctaText = 'Equip';
-      ctaColor = AppColors.surface;
+      ctaColor = palette.surface;
     } else {
       ctaText = '${item.price} 🪙';
       ctaColor = canAfford ? AppColors.warningSubtle : AppColors.disabled;
@@ -370,7 +427,7 @@ class _CosmeticCard extends StatelessWidget {
           color: bgColor,
           radius: 20,
           shadowOffset: 4,
-          borderColor: equipped ? AppColors.accent : AppColors.ink,
+          borderColor: equipped ? palette.accent : palette.ink,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -382,7 +439,7 @@ class _CosmeticCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppText.label.copyWith(fontSize: 13),
+              style: AppText.label.copyWith(fontSize: 13, color: palette.ink),
             ),
             const SizedBox(height: 2),
             Text(
@@ -390,7 +447,10 @@ class _CosmeticCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppText.greeting.copyWith(fontSize: 11),
+              style: AppText.greeting.copyWith(
+                fontSize: 11,
+                color: palette.muted,
+              ),
             ),
             const Spacer(),
             Container(
@@ -400,7 +460,7 @@ class _CosmeticCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: ctaColor,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.ink, width: 1.5),
+                border: Border.all(color: palette.ink, width: 1.5),
               ),
               child: Text(
                 ctaText,
@@ -408,7 +468,9 @@ class _CosmeticCard extends StatelessWidget {
                   fontSize: 12,
                   color: equipped
                       ? Colors.white
-                      : (!unlocked && !canAfford)
+                      : unlocked
+                      ? palette.ink
+                      : !canAfford
                       ? AppColors.disabledText
                       : AppColors.ink,
                 ),
