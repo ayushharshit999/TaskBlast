@@ -46,6 +46,7 @@ class TaskStore extends ChangeNotifier {
   String activeThemeId = defaultThemeId;
   int dailyRewardDay = 0;
   String? lastDailyRewardClaimDate;
+  bool disciplineRemindersEnabled = true;
   int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
   final List<TaskCategory> categories = [];
@@ -137,6 +138,12 @@ class TaskStore extends ChangeNotifier {
     final trimmed = value.trim();
     if (trimmed.isEmpty || trimmed == name) return;
     name = trimmed;
+    _persist();
+  }
+
+  void setDisciplineReminders(bool enabled) {
+    if (disciplineRemindersEnabled == enabled) return;
+    disciplineRemindersEnabled = enabled;
     _persist();
   }
 
@@ -443,6 +450,7 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = defaultThemeId;
     dailyRewardDay = 0;
     lastDailyRewardClaimDate = null;
+    disciplineRemindersEnabled = true;
     dailyCounts.clear();
     categories
       ..clear()
@@ -468,6 +476,7 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = defaultThemeId;
     dailyRewardDay = 1;
     lastDailyRewardClaimDate = dayKey(DateTime.now());
+    disciplineRemindersEnabled = true;
     dailyCounts
       ..clear()
       ..addAll(_sampleWeek());
@@ -631,6 +640,8 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = json['activeThemeId'] as String? ?? defaultThemeId;
     dailyRewardDay = (json['dailyRewardDay'] as num?)?.toInt() ?? 0;
     lastDailyRewardClaimDate = json['lastDailyRewardClaimDate'] as String?;
+    disciplineRemindersEnabled =
+        json['disciplineRemindersEnabled'] as bool? ?? true;
     dailyCounts
       ..clear()
       ..addAll(
@@ -684,6 +695,7 @@ class TaskStore extends ChangeNotifier {
     'activeThemeId': activeThemeId,
     'dailyRewardDay': dailyRewardDay,
     'lastDailyRewardClaimDate': lastDailyRewardClaimDate,
+    'disciplineRemindersEnabled': disciplineRemindersEnabled,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),

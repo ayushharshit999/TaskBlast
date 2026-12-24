@@ -3,6 +3,7 @@ import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/shop_screen.dart';
+import 'package:to_do_list/services/discipline_notifications.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
@@ -78,6 +79,76 @@ class ProfileScreen extends StatelessWidget {
         const Text('Badges Unlocked 🏅', style: AppText.title),
         const SizedBox(height: 12),
         _BadgeGrid(store: store),
+        const SizedBox(height: 16),
+
+        // ── Discipline Reminders toggle ───────────────────────────────
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: _cardDecoration(
+            color: palette.surface,
+            borderColor: palette.ink,
+          ),
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: () {
+                  DisciplineNotifications.sendTest(store.streak);
+                  ScaffoldMessenger.of(context)
+                    ..clearSnackBars()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('🔔 Test discipline notification sent!'),
+                      ),
+                    );
+                },
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.warningSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: palette.ink, width: 1.5),
+                  ),
+                  child: const Text('🔔', style: TextStyle(fontSize: 20)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Discipline Reminders',
+                      style: AppText.body.copyWith(
+                        fontSize: 15,
+                        color: palette.ink,
+                      ),
+                    ),
+                    Text(
+                      'Nudge every 3h when inactive (8 AM–10 PM)',
+                      style: AppText.greeting.copyWith(
+                        fontSize: 12,
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: store.disciplineRemindersEnabled,
+                activeTrackColor: palette.accent,
+                onChanged: (value) {
+                  store.setDisciplineReminders(value);
+                  DisciplineNotifications.sync(
+                    store,
+                    requestPermission: value,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
 
         // ── Motivational quote ────────────────────────────────────────

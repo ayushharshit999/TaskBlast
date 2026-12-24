@@ -6,6 +6,7 @@ import 'package:to_do_list/screens/manage_categories_screen.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
 import 'package:to_do_list/screens/shop_screen.dart';
 import 'package:to_do_list/services/celebration_sound.dart';
+import 'package:to_do_list/services/discipline_notifications.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
@@ -22,7 +23,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   static const _celebrationMessages = [
     'Boom! Mission crushed! 💥',
     'Awesome job, Captain! 🚀',
@@ -40,15 +41,27 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.store.canClaimDailyReward) {
+      if (!mounted) return;
+      DisciplineNotifications.sync(widget.store, requestPermission: true);
+      if (widget.store.canClaimDailyReward) {
         showDailyRewardDialog(context, widget.store);
       }
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.paused) {
+      DisciplineNotifications.sync(widget.store);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _removeCelebration();
     super.dispose();
   }
@@ -92,6 +105,7 @@ class _AppShellState extends State<AppShell> {
     }
 
     final earnedCoins = widget.store.toggleTask(id);
+    DisciplineNotifications.sync(widget.store);
 
     if (completing && mounted) {
       final progress = widget.store.todayProgress;

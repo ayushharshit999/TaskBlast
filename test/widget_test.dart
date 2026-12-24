@@ -5,6 +5,7 @@ import 'package:to_do_list/main.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/services/discipline_notifications.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
@@ -493,5 +494,39 @@ void main() {
     expect(find.text('🎁 DAILY LOGIN REWARD'), findsNothing);
     expect(store.coins, 125);
     expect(store.canClaimDailyReward, isFalse);
+  });
+
+  test('discipline schedule spaces 3h apart and respects 22:00-08:00 quiet hours', () {
+    // 20:00 + 3h = 23:00 (quiet) -> shifts to next day 08:00, then 11:00, 14:00
+    final evening = DateTime(2026, 12, 25, 20, 0);
+    final slots = computeDisciplineSchedule(now: evening, count: 3);
+    expect(slots[0], DateTime(2026, 12, 26, 8, 0));
+    expect(slots[1], DateTime(2026, 12, 26, 11, 0));
+    expect(slots[2], DateTime(2026, 12, 26, 14, 0));
+
+    // 02:00 + 3h = 05:00 (quiet) -> shifts to same morning 08:00
+    final night = DateTime(2026, 12, 25, 2, 0);
+    final nightSlots = computeDisciplineSchedule(now: night, count: 1);
+    expect(nightSlots[0], DateTime(2026, 12, 25, 8, 0));
+  });
+
+  testWidgets('Profile screen toggles Discipline Reminders', (tester) async {
+    final store = TaskStore.memory();
+    expect(store.disciplineRemindersEnabled, isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ProfileScreen(store: store)),
+      ),
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discipline Reminders'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+
+    expect(store.disciplineRemindersEnabled, isFalse);
   });
 }
