@@ -13,6 +13,7 @@ import 'package:to_do_list/widgets/coin_pill.dart';
 import 'package:to_do_list/widgets/completion_celebration.dart';
 import 'package:to_do_list/widgets/daily_reward_dialog.dart';
 import 'package:to_do_list/widgets/task_tile.dart';
+import 'package:to_do_list/widgets/welcome_back_dialog.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.store});
@@ -43,12 +44,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      DisciplineNotifications.sync(widget.store, requestPermission: true);
-      if (widget.store.canClaimDailyReward) {
-        showDailyRewardDialog(context, widget.store);
-      }
+      _runLaunchDialogs();
     });
+  }
+
+  Future<void> _runLaunchDialogs() async {
+    if (!mounted) return;
+    DisciplineNotifications.sync(widget.store, requestPermission: true);
+    if (widget.store.pendingWelcomeBack != WelcomeBackKind.none) {
+      await showWelcomeBackDialog(context, widget.store);
+    }
+    if (mounted && widget.store.canClaimDailyReward) {
+      await showDailyRewardDialog(context, widget.store);
+    }
   }
 
   @override

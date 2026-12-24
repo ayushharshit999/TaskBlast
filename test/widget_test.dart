@@ -529,4 +529,65 @@ void main() {
 
     expect(store.disciplineRemindersEnabled, isFalse);
   });
+
+  test('welcome back preserves bestStreak and detects freeze protection', () {
+    final today = dateOnly(DateTime.now());
+    final twoDaysAgo = today.subtract(const Duration(days: 2));
+
+    // Case 1: Missed a day with no freeze -> freshStart, bestStreak preserved.
+    final store1 = TaskStore.freshMemory()
+      ..onboardingComplete = true
+      ..name = 'Alex'
+      ..streak = 9
+      ..bestStreak = 9
+      ..lastActive = twoDaysAgo;
+
+    expect(store1.pendingWelcomeBack, WelcomeBackKind.freshStart);
+    store1.acknowledgeWelcomeBack();
+    expect(store1.streak, 0);
+    expect(store1.bestStreak, 9);
+    expect(store1.pendingWelcomeBack, WelcomeBackKind.none);
+
+    // Case 2: Missed 1 day with a Streak Freeze -> streakSavedByFreeze.
+    final store2 = TaskStore.freshMemory()
+      ..onboardingComplete = true
+      ..name = 'Alex'
+      ..streak = 7
+      ..bestStreak = 7
+      ..streakFreezes = 1
+      ..lastActive = twoDaysAgo;
+
+    expect(store2.pendingWelcomeBack, WelcomeBackKind.streakSavedByFreeze);
+    store2.acknowledgeWelcomeBack();
+    expect(store2.streak, 7);
+    expect(store2.pendingWelcomeBack, WelcomeBackKind.none);
+  });
+
+  testWidgets('Welcome Back dialog appears before Daily Reward dialog', (
+    tester,
+  ) async {
+    final today = dateOnly(DateTime.now());
+    final store = TaskStore.memory()
+      ..streak = 6
+      ..bestStreak = 6
+      ..streakFreezes = 0
+      ..lastActive = today.subtract(const Duration(days: 2))
+      ..dailyRewardDay = 0
+      ..lastDailyRewardClaimDate = null;
+
+    await tester.pumpWidget(TaskBlastApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(find.text('🌱 FRESH START'), findsOneWidget);
+    expect(find.text('Welcome Back, Alex!'), findsOneWidget);
+    expect(find.text('🎁 DAILY LOGIN REWARD'), findsNothing);
+
+    await tester.tap(find.text('Start Fresh! 🚀'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('🌱 FRESH START'), findsNothing);
+    expect(find.text('🎁 DAILY LOGIN REWARD'), findsOneWidget);
+    expect(store.streak, 0);
+    expect(store.bestStreak, 6);
+  });
 }

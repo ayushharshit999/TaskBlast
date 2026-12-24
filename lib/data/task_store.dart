@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,8 @@ class RemovedTask {
   final Task task;
   final int index;
 }
+
+enum WelcomeBackKind { none, streakSavedByFreeze, freshStart }
 
 class TaskStore extends ChangeNotifier {
   TaskStore.memory() : _prefs = null {
@@ -35,7 +38,9 @@ class TaskStore extends ChangeNotifier {
   int lifetimeBonus = 0;
   int studyBonus = 0;
   int streak = 0;
+  int bestStreak = 0;
   DateTime? lastActive;
+  String? lastWelcomeBackDate;
   bool earlyBird = false;
   int coins = 0;
   String? lastDailyBonusDate;
@@ -323,6 +328,31 @@ class TaskStore extends ChangeNotifier {
     _persist();
   }
 
+  WelcomeBackKind get pendingWelcomeBack {
+    if (!onboardingComplete || lastActive == null || streak <= 0) {
+      return WelcomeBackKind.none;
+    }
+    final today = dateOnly(DateTime.now());
+    if (lastWelcomeBackDate == dayKey(today)) return WelcomeBackKind.none;
+    final gap = today.difference(dateOnly(lastActive!)).inDays;
+    if (gap == 2 && streakFreezes > 0) {
+      return WelcomeBackKind.streakSavedByFreeze;
+    }
+    if (gap >= 2) return WelcomeBackKind.freshStart;
+    return WelcomeBackKind.none;
+  }
+
+  void acknowledgeWelcomeBack() {
+    final kind = pendingWelcomeBack;
+    if (kind == WelcomeBackKind.none) return;
+    lastWelcomeBackDate = dayKey(DateTime.now());
+    if (kind == WelcomeBackKind.freshStart) {
+      if (streak > bestStreak) bestStreak = streak;
+      streak = 0;
+    }
+    _persist();
+  }
+
   static const dailyRewardCoins = <int>[5, 10, 15, 20, 25, 35, 0];
 
   bool get canClaimDailyReward =>
@@ -419,6 +449,7 @@ class TaskStore extends ChangeNotifier {
         streak = 1;
       }
     }
+    if (streak > bestStreak) bestStreak = streak;
     lastActive = day;
   }
 
@@ -439,7 +470,9 @@ class TaskStore extends ChangeNotifier {
     lifetimeBonus = 0;
     studyBonus = 0;
     streak = 0;
+    bestStreak = 0;
     lastActive = null;
+    lastWelcomeBackDate = null;
     earlyBird = false;
     coins = 0;
     lastDailyBonusDate = null;
@@ -465,7 +498,9 @@ class TaskStore extends ChangeNotifier {
     lifetimeBonus = 105;
     studyBonus = 4;
     streak = 12;
+    bestStreak = 12;
     lastActive = dateOnly(DateTime.now());
+    lastWelcomeBackDate = null;
     earlyBird = true;
     coins = 120;
     lastDailyBonusDate = null;
@@ -621,9 +656,11 @@ class TaskStore extends ChangeNotifier {
     studyBonus = (json['studyBonus'] as num?)?.toInt() ??
         (json['schoolBonus'] as num?)?.toInt() ?? 0;
     streak = (json['streak'] as num?)?.toInt() ?? 0;
+    bestStreak = math.max((json['bestStreak'] as num?)?.toInt() ?? 0, streak);
     lastActive = json['lastActive'] == null
         ? null
         : dateFromKey(json['lastActive'] as String);
+    lastWelcomeBackDate = json['lastWelcomeBackDate'] as String?;
     earlyBird = json['earlyBird'] as bool? ?? false;
     coins = (json['coins'] as num?)?.toInt() ?? 0;
     lastDailyBonusDate = json['lastDailyBonusDate'] as String?;
@@ -684,7 +721,9 @@ class TaskStore extends ChangeNotifier {
     'lifetimeBonus': lifetimeBonus,
     'studyBonus': studyBonus,
     'streak': streak,
+    'bestStreak': bestStreak,
     'lastActive': lastActive == null ? null : dayKey(lastActive!),
+    'lastWelcomeBackDate': lastWelcomeBackDate,
     'earlyBird': earlyBird,
     'coins': coins,
     'lastDailyBonusDate': lastDailyBonusDate,

@@ -462,7 +462,7 @@ class _StatsGrid extends StatelessWidget {
     final stats = [
       (emoji: '✅', value: '${store.lifetimeCompleted}', label: 'Done'),
       (emoji: '⚡', value: '${store.completionRate}%', label: 'On-Time Rate'),
-      (emoji: '🔥', value: '${store.streak}', label: 'Best Streak'),
+      (emoji: '🔥', value: '${store.bestStreak}', label: 'Best Streak'),
       (emoji: '📚', value: '${store.studyCompleted}', label: 'Study Tasks'),
     ];
 
