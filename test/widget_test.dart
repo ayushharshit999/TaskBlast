@@ -433,4 +433,65 @@ void main() {
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, AppThemePalette.midnight.canvas);
   });
+
+  test('daily login reward follows Option A and grants 1 freeze on Day 7', () {
+    final store = TaskStore.freshMemory()..onboardingComplete = true;
+    final today = dateOnly(DateTime.now());
+    final yesterdayKey = dayKey(today.subtract(const Duration(days: 1)));
+    final twoDaysAgoKey = dayKey(today.subtract(const Duration(days: 2)));
+
+    // Day 1 -> +5 coins
+    final day1 = store.claimDailyReward();
+    expect(day1, (day: 1, coins: 5, freezes: 0));
+    expect(store.coins, 5);
+
+    // Same day cannot claim again
+    expect(store.claimDailyReward(), (day: 1, coins: 0, freezes: 0));
+
+    // Consecutive Day 2..6 -> 10, 15, 20, 25, 35
+    const expected = [10, 15, 20, 25, 35];
+    for (var i = 0; i < expected.length; i++) {
+      store.lastDailyRewardClaimDate = yesterdayKey;
+      final res = store.claimDailyReward();
+      expect(res, (day: i + 2, coins: expected[i], freezes: 0));
+    }
+    expect(store.coins, 110);
+
+    // Consecutive Day 7 -> 1 Streak Freeze (0 coins)
+    store.lastDailyRewardClaimDate = yesterdayKey;
+    final day7 = store.claimDailyReward();
+    expect(day7, (day: 7, coins: 0, freezes: 1));
+    expect(store.streakFreezes, 1);
+
+    // Day 8 wraps back to Day 1
+    store.lastDailyRewardClaimDate = yesterdayKey;
+    expect(store.nextDailyRewardDay, 1);
+
+    // Missing a day (gap > 1) resets to Day 1
+    store.dailyRewardDay = 5;
+    store.lastDailyRewardClaimDate = twoDaysAgoKey;
+    expect(store.nextDailyRewardDay, 1);
+  });
+
+  testWidgets('daily reward box appears on launch and claims coins', (
+    tester,
+  ) async {
+    final store = TaskStore.memory()
+      ..dailyRewardDay = 0
+      ..lastDailyRewardClaimDate = null;
+
+    await tester.pumpWidget(TaskBlastApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(find.text('🎁 DAILY LOGIN REWARD'), findsOneWidget);
+    expect(find.text('Day 1 of 7 ✨'), findsOneWidget);
+    expect(find.text('Claim +5 🪙!'), findsOneWidget);
+
+    await tester.tap(find.text('Claim +5 🪙!'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('🎁 DAILY LOGIN REWARD'), findsNothing);
+    expect(store.coins, 125);
+    expect(store.canClaimDailyReward, isFalse);
+  });
 }

@@ -10,6 +10,7 @@ import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 import 'package:to_do_list/widgets/completion_celebration.dart';
+import 'package:to_do_list/widgets/daily_reward_dialog.dart';
 import 'package:to_do_list/widgets/task_tile.dart';
 
 class AppShell extends StatefulWidget {
@@ -35,6 +36,16 @@ class _AppShellState extends State<AppShell> {
   String? _filterId;
   int _celebrationIndex = 0;
   OverlayEntry? _celebrationEntry;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.store.canClaimDailyReward) {
+        showDailyRewardDialog(context, widget.store);
+      }
+    });
+  }
 
   @override
   void dispose() {

@@ -44,6 +44,8 @@ class TaskStore extends ChangeNotifier {
   String activeFrameId = defaultFrameId;
   String activeCelebrationId = defaultCelebrationId;
   String activeThemeId = defaultThemeId;
+  int dailyRewardDay = 0;
+  String? lastDailyRewardClaimDate;
   int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
   final List<TaskCategory> categories = [];
@@ -314,6 +316,37 @@ class TaskStore extends ChangeNotifier {
     _persist();
   }
 
+  static const dailyRewardCoins = <int>[5, 10, 15, 20, 25, 35, 0];
+
+  bool get canClaimDailyReward =>
+      onboardingComplete &&
+      lastDailyRewardClaimDate != dayKey(DateTime.now());
+
+  int get nextDailyRewardDay {
+    if (lastDailyRewardClaimDate == null) return 1;
+    final today = dateOnly(DateTime.now());
+    final last = dateFromKey(lastDailyRewardClaimDate!);
+    final gap = today.difference(last).inDays;
+    if (gap == 0) return dailyRewardDay.clamp(1, 7);
+    if (gap == 1) return dailyRewardDay >= 7 ? 1 : dailyRewardDay + 1;
+    return 1;
+  }
+
+  ({int day, int coins, int freezes}) claimDailyReward() {
+    if (!canClaimDailyReward) {
+      return (day: dailyRewardDay, coins: 0, freezes: 0);
+    }
+    final day = nextDailyRewardDay;
+    final rewardCoins = dailyRewardCoins[day - 1];
+    final rewardFreezes = day == 7 ? 1 : 0;
+    coins += rewardCoins;
+    streakFreezes += rewardFreezes;
+    dailyRewardDay = day;
+    lastDailyRewardClaimDate = dayKey(DateTime.now());
+    _persist();
+    return (day: day, coins: rewardCoins, freezes: rewardFreezes);
+  }
+
   bool isItemUnlocked(ShopItem item) =>
       item.price == 0 || unlockedItemIds.contains(item.id);
 
@@ -408,6 +441,8 @@ class TaskStore extends ChangeNotifier {
     activeFrameId = defaultFrameId;
     activeCelebrationId = defaultCelebrationId;
     activeThemeId = defaultThemeId;
+    dailyRewardDay = 0;
+    lastDailyRewardClaimDate = null;
     dailyCounts.clear();
     categories
       ..clear()
@@ -431,6 +466,8 @@ class TaskStore extends ChangeNotifier {
     activeFrameId = defaultFrameId;
     activeCelebrationId = defaultCelebrationId;
     activeThemeId = defaultThemeId;
+    dailyRewardDay = 1;
+    lastDailyRewardClaimDate = dayKey(DateTime.now());
     dailyCounts
       ..clear()
       ..addAll(_sampleWeek());
@@ -592,6 +629,8 @@ class TaskStore extends ChangeNotifier {
     activeCelebrationId =
         json['activeCelebrationId'] as String? ?? defaultCelebrationId;
     activeThemeId = json['activeThemeId'] as String? ?? defaultThemeId;
+    dailyRewardDay = (json['dailyRewardDay'] as num?)?.toInt() ?? 0;
+    lastDailyRewardClaimDate = json['lastDailyRewardClaimDate'] as String?;
     dailyCounts
       ..clear()
       ..addAll(
@@ -643,6 +682,8 @@ class TaskStore extends ChangeNotifier {
     'activeFrameId': activeFrameId,
     'activeCelebrationId': activeCelebrationId,
     'activeThemeId': activeThemeId,
+    'dailyRewardDay': dailyRewardDay,
+    'lastDailyRewardClaimDate': lastDailyRewardClaimDate,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),
