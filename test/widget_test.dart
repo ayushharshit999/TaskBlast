@@ -397,4 +397,25 @@ void main() {
 
     expect(find.text('Quest Shop 🛒'), findsOneWidget);
   });
+
+  testWidgets(
+    'buying and equipping a celebration style updates task completion banner',
+    (tester) async {
+      final store = TaskStore.memory();
+      final stars = shopCatalog.firstWhere(
+        (i) => i.id == 'celebration_stars',
+      );
+      expect(store.purchaseItem(stars), isTrue);
+      expect(store.activeCelebrationId, 'celebration_stars');
+
+      await tester.pumpWidget(TaskBlastApp(store: store));
+
+      await tester.tap(find.bySemanticsLabel('Mark done').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('⭐'), findsOneWidget);
+      await tester.pumpAndSettle();
+    },
+  );
 }

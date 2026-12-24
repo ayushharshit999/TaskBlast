@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
-enum ShopCategory { powerUp, avatar, frame }
+enum ShopCategory { powerUp, avatar, frame, celebration }
 
 class ShopItem {
   const ShopItem({
@@ -24,6 +24,7 @@ class ShopItem {
 }
 
 const defaultFrameId = 'frame_default';
+const defaultCelebrationId = 'celebration_confetti';
 
 const shopCatalog = <ShopItem>[
   // Power-ups
@@ -123,6 +124,48 @@ const shopCatalog = <ShopItem>[
     emoji: '👑',
     price: 150,
     category: ShopCategory.avatar,
+  ),
+
+  // Celebration styles
+  ShopItem(
+    id: defaultCelebrationId,
+    title: 'Classic Confetti',
+    description: 'Playful shapes & sparkles.',
+    emoji: '🎉',
+    price: 0,
+    category: ShopCategory.celebration,
+  ),
+  ShopItem(
+    id: 'celebration_stars',
+    title: 'Starburst',
+    description: 'Golden & neon shooting stars.',
+    emoji: '⭐',
+    price: 100,
+    category: ShopCategory.celebration,
+  ),
+  ShopItem(
+    id: 'celebration_fire',
+    title: 'Blaze',
+    description: 'Fiery embers & sparks.',
+    emoji: '🔥',
+    price: 120,
+    category: ShopCategory.celebration,
+  ),
+  ShopItem(
+    id: 'celebration_hearts',
+    title: 'Heart Pop',
+    description: 'Sweet floating hearts.',
+    emoji: '💖',
+    price: 120,
+    category: ShopCategory.celebration,
+  ),
+  ShopItem(
+    id: 'celebration_coins',
+    title: 'Coin Shower',
+    description: 'Raining gold coins!',
+    emoji: '🪙',
+    price: 150,
+    category: ShopCategory.celebration,
   ),
 ];
 

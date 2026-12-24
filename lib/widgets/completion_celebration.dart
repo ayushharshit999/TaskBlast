@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
 /// Displays a brief, non-blocking confetti burst and celebratory banner
@@ -9,6 +10,7 @@ OverlayEntry createCompletionCelebrationEntry({
   required String message,
   required int xp,
   int coins = 0,
+  String celebrationId = defaultCelebrationId,
   required VoidCallback onFinished,
 }) {
   return OverlayEntry(
@@ -16,6 +18,7 @@ OverlayEntry createCompletionCelebrationEntry({
       message: message,
       xp: xp,
       coins: coins,
+      celebrationId: celebrationId,
       onFinished: onFinished,
     ),
   );
@@ -26,12 +29,14 @@ class _CompletionCelebrationOverlay extends StatefulWidget {
     required this.message,
     required this.xp,
     required this.coins,
+    required this.celebrationId,
     required this.onFinished,
   });
 
   final String message;
   final int xp;
   final int coins;
+  final String celebrationId;
   final VoidCallback onFinished;
 
   @override
@@ -67,13 +72,38 @@ class _CompletionCelebrationOverlayState
   }
 
   List<_Particle> _generateParticles() {
-    const palette = [
-      AppColors.primary,
-      AppColors.accent,
-      AppColors.warning,
-      AppColors.creativeAccent,
-      AppColors.personalAccent,
-    ];
+    final palette = switch (widget.celebrationId) {
+      'celebration_stars' => const [
+        Color(0xFFFDE047),
+        AppColors.warning,
+        AppColors.primary,
+        AppColors.accent,
+      ],
+      'celebration_fire' => const [
+        Color(0xFFFDE047),
+        AppColors.warning,
+        AppColors.danger,
+        AppColors.primary,
+      ],
+      'celebration_hearts' => const [
+        AppColors.primary,
+        AppColors.danger,
+        Color(0xFFF472B6),
+        AppColors.personalAccent,
+      ],
+      'celebration_coins' => const [
+        Color(0xFFFDE047),
+        AppColors.warning,
+        Color(0xFFFBBF24),
+      ],
+      _ => const [
+        AppColors.primary,
+        AppColors.accent,
+        AppColors.warning,
+        AppColors.creativeAccent,
+        AppColors.personalAccent,
+      ],
+    };
     final rng = math.Random(42);
     return List.generate(22, (i) {
       final angle = -math.pi + (rng.nextDouble() * math.pi * 2);
@@ -88,6 +118,14 @@ class _CompletionCelebrationOverlayState
       );
     });
   }
+
+  String get _badgeEmoji => switch (widget.celebrationId) {
+    'celebration_stars' => '⭐',
+    'celebration_fire' => '🔥',
+    'celebration_hearts' => '💖',
+    'celebration_coins' => '🪙',
+    _ => '🎉',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +155,7 @@ class _CompletionCelebrationOverlayState
                       particles: _particles,
                       progress: particleProgress,
                       originY: topInset + 56,
+                      celebrationId: widget.celebrationId,
                     ),
                   ),
                 ),
@@ -166,7 +205,10 @@ class _CompletionCelebrationOverlayState
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.ink, width: 1.5),
                       ),
-                      child: const Text('🎉', style: TextStyle(fontSize: 18)),
+                      child: Text(
+                        _badgeEmoji,
+                        style: const TextStyle(fontSize: 18),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -253,11 +295,13 @@ class _ConfettiPainter extends CustomPainter {
     required this.particles,
     required this.progress,
     required this.originY,
+    required this.celebrationId,
   });
 
   final List<_Particle> particles;
   final double progress;
   final double originY;
+  final String celebrationId;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -279,25 +323,65 @@ class _ConfettiPainter extends CustomPainter {
       canvas.translate(pos.dx, pos.dy);
       canvas.rotate(p.rotationSpeed * progress);
 
-      if (p.isCircle) {
-        canvas.drawCircle(Offset.zero, p.size * 0.45, paint);
-      } else {
-        final rect = Rect.fromCenter(
-          center: Offset.zero,
-          width: p.size,
-          height: p.size * 0.65,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(2)),
-          paint,
-        );
+      switch (celebrationId) {
+        case 'celebration_stars':
+          _drawStar(canvas, p.size * 0.65, paint);
+        case 'celebration_hearts':
+          _drawHeart(canvas, p.size * 0.6, paint);
+        case 'celebration_coins':
+          canvas.drawCircle(Offset.zero, p.size * 0.55, paint);
+          final rim = Paint()
+            ..color = AppColors.ink.withValues(alpha: opacity * 0.7)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4;
+          canvas.drawCircle(Offset.zero, p.size * 0.55, rim);
+        default:
+          if (p.isCircle) {
+            canvas.drawCircle(Offset.zero, p.size * 0.45, paint);
+          } else {
+            final rect = Rect.fromCenter(
+              center: Offset.zero,
+              width: p.size,
+              height: p.size * 0.65,
+            );
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(rect, const Radius.circular(2)),
+              paint,
+            );
+          }
       }
 
       canvas.restore();
     }
   }
 
+  void _drawStar(Canvas canvas, double radius, Paint paint) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? radius : radius * 0.45;
+      final a = (i * math.pi / 5) - math.pi / 2;
+      final point = Offset(math.cos(a) * r, math.sin(a) * r);
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _drawHeart(Canvas canvas, double r, Paint paint) {
+    final path = Path()
+      ..moveTo(0, r * 0.85)
+      ..cubicTo(-r * 1.4, r * 0.1, -r * 0.9, -r * 0.95, 0, -r * 0.35)
+      ..cubicTo(r * 0.9, -r * 0.95, r * 1.4, r * 0.1, 0, r * 0.85)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
   @override
   bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress ||
+      oldDelegate.celebrationId != celebrationId;
 }

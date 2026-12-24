@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/services/celebration_sound.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
@@ -21,6 +22,9 @@ class ShopScreen extends StatelessWidget {
         .toList();
     final avatars = shopCatalog
         .where((i) => i.category == ShopCategory.avatar)
+        .toList();
+    final celebrations = shopCatalog
+        .where((i) => i.category == ShopCategory.celebration)
         .toList();
 
     return ListenableBuilder(
@@ -133,6 +137,47 @@ class ShopScreen extends StatelessWidget {
                       ),
                   ],
                 ),
+
+                const SizedBox(height: 22),
+
+                // ── Celebration Styles ─────────────────────────────────────
+                const Text('CELEBRATION STYLES 🎊', style: AppText.section),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.88,
+                  children: [
+                    for (final item in celebrations)
+                      _CosmeticCard(
+                        item: item,
+                        unlocked: store.isItemUnlocked(item),
+                        equipped: store.activeCelebrationId == item.id,
+                        canAfford: store.coins >= item.price,
+                        preview: Container(
+                          width: 52,
+                          height: 52,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySubtle,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.ink,
+                              width: 2,
+                            ),
+                          ),
+                          child: Text(
+                            item.emoji,
+                            style: const TextStyle(fontSize: 26),
+                          ),
+                        ),
+                        onTap: () => _handleCosmeticTap(context, item),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -144,6 +189,9 @@ class ShopScreen extends StatelessWidget {
   void _handlePurchase(BuildContext context, ShopItem item) {
     final ok = store.purchaseItem(item);
     HapticFeedback.lightImpact();
+    if (ok && item.category == ShopCategory.celebration) {
+      CelebrationSound.play(item.id);
+    }
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
@@ -161,6 +209,9 @@ class ShopScreen extends StatelessWidget {
     if (store.isItemUnlocked(item)) {
       store.equipItem(item);
       HapticFeedback.lightImpact();
+      if (item.category == ShopCategory.celebration) {
+        CelebrationSound.play(item.id);
+      }
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(

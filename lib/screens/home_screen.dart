@@ -5,6 +5,7 @@ import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/manage_categories_screen.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
 import 'package:to_do_list/screens/shop_screen.dart';
+import 'package:to_do_list/services/celebration_sound.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
@@ -74,7 +75,7 @@ class _AppShellState extends State<AppShell> {
 
     if (completing) {
       HapticFeedback.mediumImpact();
-      SystemSound.play(SystemSoundType.click);
+      CelebrationSound.play(widget.store.activeCelebrationId);
     } else {
       HapticFeedback.lightImpact();
     }
@@ -99,6 +100,7 @@ class _AppShellState extends State<AppShell> {
       message: message,
       xp: 10,
       coins: coins,
+      celebrationId: widget.store.activeCelebrationId,
       onFinished: () {
         if (_celebrationEntry == entry) {
           _removeCelebration();

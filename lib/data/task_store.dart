@@ -42,6 +42,7 @@ class TaskStore extends ChangeNotifier {
   int streakFreezes = 0;
   final List<String> unlockedItemIds = [];
   String activeFrameId = defaultFrameId;
+  String activeCelebrationId = defaultCelebrationId;
   int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
   final List<TaskCategory> categories = [];
@@ -333,6 +334,8 @@ class TaskStore extends ChangeNotifier {
       avatar = item.emoji;
     } else if (item.category == ShopCategory.frame) {
       activeFrameId = item.id;
+    } else if (item.category == ShopCategory.celebration) {
+      activeCelebrationId = item.id;
     }
     _persist();
     return true;
@@ -346,6 +349,9 @@ class TaskStore extends ChangeNotifier {
     } else if (item.category == ShopCategory.frame) {
       if (activeFrameId == item.id) return;
       activeFrameId = item.id;
+    } else if (item.category == ShopCategory.celebration) {
+      if (activeCelebrationId == item.id) return;
+      activeCelebrationId = item.id;
     } else {
       return;
     }
@@ -394,6 +400,7 @@ class TaskStore extends ChangeNotifier {
     streakFreezes = 0;
     unlockedItemIds.clear();
     activeFrameId = defaultFrameId;
+    activeCelebrationId = defaultCelebrationId;
     dailyCounts.clear();
     categories
       ..clear()
@@ -415,6 +422,7 @@ class TaskStore extends ChangeNotifier {
     streakFreezes = 1;
     unlockedItemIds.clear();
     activeFrameId = defaultFrameId;
+    activeCelebrationId = defaultCelebrationId;
     dailyCounts
       ..clear()
       ..addAll(_sampleWeek());
@@ -573,6 +581,8 @@ class TaskStore extends ChangeNotifier {
             .map((e) => e as String),
       );
     activeFrameId = json['activeFrameId'] as String? ?? defaultFrameId;
+    activeCelebrationId =
+        json['activeCelebrationId'] as String? ?? defaultCelebrationId;
     dailyCounts
       ..clear()
       ..addAll(
@@ -622,6 +632,7 @@ class TaskStore extends ChangeNotifier {
     'streakFreezes': streakFreezes,
     'unlockedItemIds': unlockedItemIds,
     'activeFrameId': activeFrameId,
+    'activeCelebrationId': activeCelebrationId,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),
