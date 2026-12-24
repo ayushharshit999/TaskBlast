@@ -4,6 +4,7 @@ import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/manage_categories_screen.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/screens/shop_screen.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
@@ -260,14 +261,25 @@ class _HomeBody extends StatelessWidget {
                 ],
               ),
             ),
-            CoinPill(coins: store.coins),
+            CoinPill(
+              coins: store.coins,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ShopScreen(store: store),
+                ),
+              ),
+            ),
             const SizedBox(width: 10),
             Semantics(
               button: true,
               label: 'Open profile',
               child: GestureDetector(
                 onTap: onAvatar,
-                child: AvatarBadge(size: 48, emoji: store.avatar),
+                child: AvatarBadge(
+                  size: 48,
+                  emoji: store.avatar,
+                  frameId: store.activeFrameId,
+                ),
               ),
             ),
           ],

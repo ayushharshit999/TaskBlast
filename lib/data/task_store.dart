@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
@@ -38,6 +39,9 @@ class TaskStore extends ChangeNotifier {
   bool earlyBird = false;
   int coins = 0;
   String? lastDailyBonusDate;
+  int streakFreezes = 0;
+  final List<String> unlockedItemIds = [];
+  String activeFrameId = defaultFrameId;
   int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
   final List<TaskCategory> categories = [];
@@ -308,6 +312,46 @@ class TaskStore extends ChangeNotifier {
     _persist();
   }
 
+  bool isItemUnlocked(ShopItem item) =>
+      item.price == 0 || unlockedItemIds.contains(item.id);
+
+  bool purchaseItem(ShopItem item) {
+    if (coins < item.price) return false;
+    if (item.category == ShopCategory.powerUp) {
+      coins -= item.price;
+      if (item.id == 'streak_freeze') {
+        streakFreezes += 1;
+      }
+      _persist();
+      return true;
+    }
+
+    if (isItemUnlocked(item)) return false;
+    coins -= item.price;
+    unlockedItemIds.add(item.id);
+    if (item.category == ShopCategory.avatar) {
+      avatar = item.emoji;
+    } else if (item.category == ShopCategory.frame) {
+      activeFrameId = item.id;
+    }
+    _persist();
+    return true;
+  }
+
+  void equipItem(ShopItem item) {
+    if (!isItemUnlocked(item)) return;
+    if (item.category == ShopCategory.avatar) {
+      if (avatar == item.emoji) return;
+      avatar = item.emoji;
+    } else if (item.category == ShopCategory.frame) {
+      if (activeFrameId == item.id) return;
+      activeFrameId = item.id;
+    } else {
+      return;
+    }
+    _persist();
+  }
+
   void _extendStreak(DateTime day) {
     final previous = lastActive;
     if (previous == null) {
@@ -315,6 +359,9 @@ class TaskStore extends ChangeNotifier {
     } else {
       final gap = day.difference(dateOnly(previous)).inDays;
       if (gap == 1) {
+        streak += 1;
+      } else if (gap == 2 && streakFreezes > 0) {
+        streakFreezes -= 1;
         streak += 1;
       } else if (gap > 1) {
         streak = 1;
@@ -344,6 +391,9 @@ class TaskStore extends ChangeNotifier {
     earlyBird = false;
     coins = 0;
     lastDailyBonusDate = null;
+    streakFreezes = 0;
+    unlockedItemIds.clear();
+    activeFrameId = defaultFrameId;
     dailyCounts.clear();
     categories
       ..clear()
@@ -362,6 +412,9 @@ class TaskStore extends ChangeNotifier {
     earlyBird = true;
     coins = 120;
     lastDailyBonusDate = null;
+    streakFreezes = 1;
+    unlockedItemIds.clear();
+    activeFrameId = defaultFrameId;
     dailyCounts
       ..clear()
       ..addAll(_sampleWeek());
@@ -512,6 +565,14 @@ class TaskStore extends ChangeNotifier {
     earlyBird = json['earlyBird'] as bool? ?? false;
     coins = (json['coins'] as num?)?.toInt() ?? 0;
     lastDailyBonusDate = json['lastDailyBonusDate'] as String?;
+    streakFreezes = (json['streakFreezes'] as num?)?.toInt() ?? 0;
+    unlockedItemIds
+      ..clear()
+      ..addAll(
+        (json['unlockedItemIds'] as List<dynamic>? ?? [])
+            .map((e) => e as String),
+      );
+    activeFrameId = json['activeFrameId'] as String? ?? defaultFrameId;
     dailyCounts
       ..clear()
       ..addAll(
@@ -558,6 +619,9 @@ class TaskStore extends ChangeNotifier {
     'earlyBird': earlyBird,
     'coins': coins,
     'lastDailyBonusDate': lastDailyBonusDate,
+    'streakFreezes': streakFreezes,
+    'unlockedItemIds': unlockedItemIds,
+    'activeFrameId': activeFrameId,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),

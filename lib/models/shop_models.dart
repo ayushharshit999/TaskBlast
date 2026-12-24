@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:to_do_list/theme/app_colors.dart';
+
+enum ShopCategory { powerUp, avatar, frame }
+
+class ShopItem {
+  const ShopItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.emoji,
+    required this.price,
+    required this.category,
+    this.frameColors,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final String emoji;
+  final int price;
+  final ShopCategory category;
+  final List<Color>? frameColors;
+}
+
+const defaultFrameId = 'frame_default';
+
+const shopCatalog = <ShopItem>[
+  // Power-ups
+  ShopItem(
+    id: 'streak_freeze',
+    title: 'Streak Freeze',
+    description: 'Protects your streak if you miss 1 day.',
+    emoji: '🧊',
+    price: 75,
+    category: ShopCategory.powerUp,
+  ),
+
+  // Avatar frames
+  ShopItem(
+    id: defaultFrameId,
+    title: 'Classic Peach',
+    description: 'Default TaskBlast ring.',
+    emoji: '🍑',
+    price: 0,
+    category: ShopCategory.frame,
+    frameColors: [Color(0xFFFFB088), AppColors.primary],
+  ),
+  ShopItem(
+    id: 'frame_gold',
+    title: 'Solar Gold',
+    description: 'Warm golden champion ring.',
+    emoji: '✨',
+    price: 80,
+    category: ShopCategory.frame,
+    frameColors: [Color(0xFFFDE047), Color(0xFFF59E0B)],
+  ),
+  ShopItem(
+    id: 'frame_mint',
+    title: 'Mint Surge',
+    description: 'Fresh neon mint gradient.',
+    emoji: '⚡',
+    price: 90,
+    category: ShopCategory.frame,
+    frameColors: [Color(0xFF6EE7B7), Color(0xFF10B981)],
+  ),
+  ShopItem(
+    id: 'frame_galaxy',
+    title: 'Galaxy Pulse',
+    description: 'Deep violet & sky aura.',
+    emoji: '🌌',
+    price: 120,
+    category: ShopCategory.frame,
+    frameColors: [Color(0xFF8B5CF6), Color(0xFF0EA5E9)],
+  ),
+  ShopItem(
+    id: 'frame_fire',
+    title: 'Inferno',
+    description: 'Hot coral & flame ring.',
+    emoji: '🔥',
+    price: 150,
+    category: ShopCategory.frame,
+    frameColors: [Color(0xFFFF4181), Color(0xFFF59E0B)],
+  ),
+
+  // Premium avatars
+  ShopItem(
+    id: 'avatar_alien',
+    title: 'Pixel Alien',
+    description: 'Cosmic mission specialist.',
+    emoji: '👾',
+    price: 60,
+    category: ShopCategory.avatar,
+  ),
+  ShopItem(
+    id: 'avatar_robot',
+    title: 'Robo Buddy',
+    description: 'Zero-procrastination unit.',
+    emoji: '🤖',
+    price: 70,
+    category: ShopCategory.avatar,
+  ),
+  ShopItem(
+    id: 'avatar_dragon',
+    title: 'Dragon',
+    description: 'Mythic fire-breathing ally.',
+    emoji: '🐉',
+    price: 80,
+    category: ShopCategory.avatar,
+  ),
+  ShopItem(
+    id: 'avatar_wizard',
+    title: 'Quest Wizard',
+    description: 'Master of focus spells.',
+    emoji: '🧙',
+    price: 100,
+    category: ShopCategory.avatar,
+  ),
+  ShopItem(
+    id: 'avatar_crown',
+    title: 'Royal Crown',
+    description: 'For true TaskBlast champions.',
+    emoji: '👑',
+    price: 150,
+    category: ShopCategory.avatar,
+  ),
+];
+
+List<Color> frameColorsFor(String frameId) {
+  for (final item in shopCatalog) {
+    if (item.id == frameId && item.frameColors != null) {
+      return item.frameColors!;
+    }
+  }
+  return const [Color(0xFFFFB088), AppColors.primary];
+}

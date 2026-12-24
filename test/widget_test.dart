@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/main.dart';
+import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/widgets/coin_pill.dart';
 
 void main() {
   testWidgets('home shows today progress and completing a task updates it', (
@@ -322,4 +324,77 @@ void main() {
       expect(store.coins, 55);
     },
   );
+
+  test('shop purchases, equips, and streak freeze protects a 1-day miss', () {
+    final store = TaskStore.freshMemory();
+    final freeze = shopCatalog.firstWhere((i) => i.id == 'streak_freeze');
+    final goldFrame = shopCatalog.firstWhere((i) => i.id == 'frame_gold');
+
+    // Insufficient coins fails cleanly.
+    expect(store.purchaseItem(freeze), isFalse);
+    expect(store.coins, 0);
+    expect(store.streakFreezes, 0);
+
+    // Grant coins and purchase Streak Freeze + Gold Frame.
+    store.coins = 160;
+    expect(store.purchaseItem(freeze), isTrue);
+    expect(store.coins, 85);
+    expect(store.streakFreezes, 1);
+
+    expect(store.purchaseItem(goldFrame), isTrue);
+    expect(store.coins, 5);
+    expect(store.isItemUnlocked(goldFrame), isTrue);
+    expect(store.activeFrameId, 'frame_gold');
+
+    // Streak freeze preserves streak across a 2-day gap (1 missed day).
+    final today = dateOnly(DateTime.now());
+    store.streak = 5;
+    store.lastActive = today.subtract(const Duration(days: 2));
+    store.addTask(
+      title: 'Recovery mission',
+      categoryId: 'study',
+      due: today,
+      priority: Priority.none,
+      reminder: false,
+    );
+    store.toggleTask(store.tasks.first.id);
+
+    expect(store.streak, 6);
+    expect(store.streakFreezes, 0);
+  });
+
+  testWidgets('tapping CoinPill opens Quest Shop and allows buying items', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(CoinPill));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quest Shop 🛒'), findsOneWidget);
+    expect(find.text('Streak Freeze'), findsOneWidget);
+    expect(find.text('Owned: 1'), findsOneWidget);
+
+    await tester.tap(find.text('75 🪙'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Owned: 2'), findsOneWidget);
+    expect(find.text('45'), findsOneWidget);
+  });
+
+  testWidgets('top-right shop button on Profile opens Quest Shop', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(AvatarBadge));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Quest Stats 🏆'), findsOneWidget);
+
+    await tester.tap(find.text('🛒'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quest Shop 🛒'), findsOneWidget);
+  });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:to_do_list/data/task_store.dart';
+import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
+import 'package:to_do_list/screens/shop_screen.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
@@ -21,7 +23,35 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
       children: [
         // ── Screen title ─────────────────────────────────────────────
-        const Text('My Quest Stats 🏆', style: AppText.logo),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('My Quest Stats 🏆', style: AppText.logo),
+            ),
+            Semantics(
+              button: true,
+              label: 'Open Quest Shop',
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ShopScreen(store: store),
+                  ),
+                ),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: hardShadowCard(
+                    color: AppColors.warningSubtle,
+                    radius: 14,
+                    shadowOffset: 3,
+                  ),
+                  child: const Text('🛒', style: TextStyle(fontSize: 22)),
+                ),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
 
         // ── Profile hero card ─────────────────────────────────────────
@@ -173,7 +203,12 @@ class _ProfileHero extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onEditAvatar,
-            child: AvatarBadge(size: 80, emojiSize: 40, emoji: store.avatar),
+            child: AvatarBadge(
+              size: 80,
+              emojiSize: 40,
+              emoji: store.avatar,
+              frameId: store.activeFrameId,
+            ),
           ),
           const SizedBox(height: 10),
           GestureDetector(
@@ -214,7 +249,34 @@ class _ProfileHero extends StatelessWidget {
                   ),
                 ),
               ),
-              CoinPill(coins: store.coins),
+              CoinPill(
+                coins: store.coins,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ShopScreen(store: store),
+                  ),
+                ),
+              ),
+              if (store.streakFreezes > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.creativeBg,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.ink, width: 2),
+                  ),
+                  child: Text(
+                    '🧊 ${store.streakFreezes}',
+                    style: AppText.label.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -281,21 +343,24 @@ class AvatarBadge extends StatelessWidget {
     required this.size,
     this.emojiSize = 24,
     this.emoji = '😄',
+    this.frameId = defaultFrameId,
   });
 
   final double size;
   final double emojiSize;
   final String emoji;
+  final String frameId;
 
   @override
   Widget build(BuildContext context) {
+    final colors = frameColorsFor(frameId);
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [Color(0xFFFFB088), AppColors.primary],
+          colors: colors,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

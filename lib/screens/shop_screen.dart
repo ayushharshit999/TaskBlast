@@ -1,0 +1,371 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:to_do_list/data/task_store.dart';
+import 'package:to_do_list/models/shop_models.dart';
+import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/theme/app_colors.dart';
+import 'package:to_do_list/widgets/coin_pill.dart';
+
+class ShopScreen extends StatelessWidget {
+  const ShopScreen({super.key, required this.store});
+
+  final TaskStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final powerUps = shopCatalog
+        .where((i) => i.category == ShopCategory.powerUp)
+        .toList();
+    final frames = shopCatalog
+        .where((i) => i.category == ShopCategory.frame)
+        .toList();
+    final avatars = shopCatalog
+        .where((i) => i.category == ShopCategory.avatar)
+        .toList();
+
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        return Scaffold(
+          backgroundColor: AppColors.canvas,
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              children: [
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: hardShadowCard(
+                          radius: 14,
+                          shadowOffset: 3,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text('Quest Shop 🛒', style: AppText.title),
+                    ),
+                    CoinPill(coins: store.coins),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // ── Power-Ups ──────────────────────────────────────────────
+                const Text('POWER-UPS ⚡', style: AppText.section),
+                const SizedBox(height: 10),
+                for (final item in powerUps) ...[
+                  _PowerUpCard(
+                    item: item,
+                    ownedCount: item.id == 'streak_freeze'
+                        ? store.streakFreezes
+                        : 0,
+                    canAfford: store.coins >= item.price,
+                    onBuy: () => _handlePurchase(context, item),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+
+                const SizedBox(height: 14),
+
+                // ── Avatar Frames ──────────────────────────────────────────
+                const Text('AVATAR FRAMES ✨', style: AppText.section),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.88,
+                  children: [
+                    for (final item in frames)
+                      _CosmeticCard(
+                        item: item,
+                        unlocked: store.isItemUnlocked(item),
+                        equipped: store.activeFrameId == item.id,
+                        canAfford: store.coins >= item.price,
+                        preview: AvatarBadge(
+                          size: 52,
+                          emojiSize: 26,
+                          emoji: store.avatar,
+                          frameId: item.id,
+                        ),
+                        onTap: () => _handleCosmeticTap(context, item),
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: 22),
+
+                // ── Premium Avatars ────────────────────────────────────────
+                const Text('PREMIUM AVATARS 🎭', style: AppText.section),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.88,
+                  children: [
+                    for (final item in avatars)
+                      _CosmeticCard(
+                        item: item,
+                        unlocked: store.isItemUnlocked(item),
+                        equipped: store.avatar == item.emoji,
+                        canAfford: store.coins >= item.price,
+                        preview: AvatarBadge(
+                          size: 52,
+                          emojiSize: 26,
+                          emoji: item.emoji,
+                          frameId: store.activeFrameId,
+                        ),
+                        onTap: () => _handleCosmeticTap(context, item),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _handlePurchase(BuildContext context, ShopItem item) {
+    final ok = store.purchaseItem(item);
+    HapticFeedback.lightImpact();
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? '${item.emoji} Bought ${item.title}!'
+                : 'Need ${item.price - store.coins} more coins 🪙',
+          ),
+        ),
+      );
+  }
+
+  void _handleCosmeticTap(BuildContext context, ShopItem item) {
+    if (store.isItemUnlocked(item)) {
+      store.equipItem(item);
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text('${item.emoji} Equipped ${item.title}!')),
+        );
+      return;
+    }
+    _handlePurchase(context, item);
+  }
+}
+
+class _PowerUpCard extends StatelessWidget {
+  const _PowerUpCard({
+    required this.item,
+    required this.ownedCount,
+    required this.canAfford,
+    required this.onBuy,
+  });
+
+  final ShopItem item;
+  final int ownedCount;
+  final bool canAfford;
+  final VoidCallback onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: hardShadowCard(
+        color: AppColors.surface,
+        radius: 20,
+        shadowOffset: 4,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.creativeBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.ink, width: 2),
+            ),
+            child: Text(item.emoji, style: const TextStyle(fontSize: 26)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.title,
+                        style: AppText.body.copyWith(fontSize: 15),
+                      ),
+                    ),
+                    if (ownedCount > 0) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.creativeBg,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.ink, width: 1.5),
+                        ),
+                        child: Text(
+                          'Owned: $ownedCount',
+                          style: AppText.label.copyWith(fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.description,
+                  style: AppText.greeting.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: onBuy,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: canAfford ? AppColors.warningSubtle : AppColors.disabled,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.ink, width: 2),
+              ),
+              child: Text(
+                '${item.price} 🪙',
+                style: AppText.label.copyWith(
+                  fontSize: 13,
+                  color: canAfford ? AppColors.ink : AppColors.disabledText,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CosmeticCard extends StatelessWidget {
+  const _CosmeticCard({
+    required this.item,
+    required this.unlocked,
+    required this.equipped,
+    required this.canAfford,
+    required this.preview,
+    required this.onTap,
+  });
+
+  final ShopItem item;
+  final bool unlocked;
+  final bool equipped;
+  final bool canAfford;
+  final Widget preview;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = equipped
+        ? AppColors.accentSubtle
+        : unlocked
+        ? AppColors.surfaceTint
+        : AppColors.surface;
+
+    final String ctaText;
+    final Color ctaColor;
+    if (equipped) {
+      ctaText = 'Equipped ✓';
+      ctaColor = AppColors.accent;
+    } else if (unlocked) {
+      ctaText = 'Equip';
+      ctaColor = AppColors.surface;
+    } else {
+      ctaText = '${item.price} 🪙';
+      ctaColor = canAfford ? AppColors.warningSubtle : AppColors.disabled;
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: hardShadowCard(
+          color: bgColor,
+          radius: 20,
+          shadowOffset: 4,
+          borderColor: equipped ? AppColors.accent : AppColors.ink,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            preview,
+            const SizedBox(height: 8),
+            Text(
+              item.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppText.label.copyWith(fontSize: 13),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppText.greeting.copyWith(fontSize: 11),
+            ),
+            const Spacer(),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ctaColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.ink, width: 1.5),
+              ),
+              child: Text(
+                ctaText,
+                style: AppText.label.copyWith(
+                  fontSize: 12,
+                  color: equipped
+                      ? Colors.white
+                      : (!unlocked && !canAfford)
+                      ? AppColors.disabledText
+                      : AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
