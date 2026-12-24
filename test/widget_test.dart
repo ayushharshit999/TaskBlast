@@ -259,6 +259,7 @@ void main() {
 
       expect(find.text('Boom! Mission crushed! 💥'), findsOneWidget);
       expect(find.text('+10 XP'), findsOneWidget);
+      expect(find.text('+20 🪙'), findsOneWidget);
 
       await tester.pumpAndSettle();
 
@@ -269,6 +270,56 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Mark not done').first);
       await tester.pump();
       expect(find.text('+10 XP'), findsNothing);
+    },
+  );
+
+  test(
+    'completing tasks awards coins with bonuses and prevents toggle farming',
+    () {
+      final store = TaskStore.freshMemory();
+      final today = DateTime.now();
+
+      store.addTask(
+        title: 'High priority today',
+        categoryId: 'study',
+        due: today,
+        priority: Priority.high,
+        reminder: false,
+      );
+      store.addTask(
+        title: 'Low priority today',
+        categoryId: 'chores',
+        due: today,
+        priority: Priority.low,
+        reminder: false,
+      );
+
+      final firstId = store.tasks
+          .firstWhere((t) => t.title == 'High priority today')
+          .id;
+      final secondId = store.tasks
+          .firstWhere((t) => t.title == 'Low priority today')
+          .id;
+
+      // High priority (10) + base (5) + on-time (5) = 20 coins.
+      expect(store.toggleTask(firstId), 20);
+      expect(store.coins, 20);
+
+      // Unchecking reverses the 20 coins; re-checking does not farm extra.
+      expect(store.toggleTask(firstId), 0);
+      expect(store.coins, 0);
+      expect(store.toggleTask(firstId), 20);
+      expect(store.coins, 20);
+
+      // Completing the final task due today awards base (5) + on-time (5) + daily 100% bonus (25) = 35.
+      expect(store.toggleTask(secondId), 35);
+      expect(store.coins, 55);
+
+      // Unchecking reverses both the task coins (10) and the +25 daily bonus (35 total).
+      store.toggleTask(secondId);
+      expect(store.coins, 20);
+      expect(store.toggleTask(secondId), 35);
+      expect(store.coins, 55);
     },
   );
 }

@@ -68,6 +68,7 @@ class Task {
     this.reminder = false,
     this.done = false,
     this.completedAt,
+    this.earnedCoins = 0,
   });
 
   final String id;
@@ -78,6 +79,7 @@ class Task {
   final bool reminder;
   final bool done;
   final DateTime? completedAt;
+  final int earnedCoins;
 
   Task copyWith({
     String? title,
@@ -88,6 +90,7 @@ class Task {
     bool? done,
     DateTime? completedAt,
     bool clearCompletedAt = false,
+    int? earnedCoins,
   }) {
     return Task(
       id: id,
@@ -98,6 +101,7 @@ class Task {
       reminder: reminder ?? this.reminder,
       done: done ?? this.done,
       completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
+      earnedCoins: earnedCoins ?? this.earnedCoins,
     );
   }
 
@@ -110,6 +114,7 @@ class Task {
     'reminder': reminder,
     'done': done,
     'completedAt': completedAt?.toIso8601String(),
+    'earnedCoins': earnedCoins,
   };
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -124,6 +129,7 @@ class Task {
       completedAt: json['completedAt'] == null
           ? null
           : DateTime.parse(json['completedAt'] as String),
+      earnedCoins: (json['earnedCoins'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -170,6 +176,20 @@ String prettyDate(DateTime value) {
 int percentOf(int done, int total) {
   if (total == 0) return 0;
   return (done / total * 100).round();
+}
+
+/// Computes coins earned for completing [task] at [completedAt].
+int coinRewardForTask(Task task, DateTime completedAt) {
+  var reward = 5;
+  if (task.priority == Priority.medium) {
+    reward += 5;
+  } else if (task.priority == Priority.high) {
+    reward += 10;
+  }
+  if (!dateOnly(completedAt).isAfter(dateOnly(task.due))) {
+    reward += 5;
+  }
+  return reward;
 }
 
 String rankFor(int level) {

@@ -8,12 +8,14 @@ import 'package:to_do_list/theme/app_colors.dart';
 OverlayEntry createCompletionCelebrationEntry({
   required String message,
   required int xp,
+  int coins = 0,
   required VoidCallback onFinished,
 }) {
   return OverlayEntry(
     builder: (context) => _CompletionCelebrationOverlay(
       message: message,
       xp: xp,
+      coins: coins,
       onFinished: onFinished,
     ),
   );
@@ -23,11 +25,13 @@ class _CompletionCelebrationOverlay extends StatefulWidget {
   const _CompletionCelebrationOverlay({
     required this.message,
     required this.xp,
+    required this.coins,
     required this.onFinished,
   });
 
   final String message;
   final int xp;
+  final int coins;
   final VoidCallback onFinished;
 
   @override
@@ -193,6 +197,28 @@ class _CompletionCelebrationOverlayState
                         ),
                       ),
                     ),
+                    if (widget.coins > 0) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningSubtle,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.ink, width: 1.5),
+                        ),
+                        child: Text(
+                          '+${widget.coins} 🪙',
+                          style: AppText.label.copyWith(
+                            fontSize: 12,
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

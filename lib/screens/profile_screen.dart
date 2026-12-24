@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/theme/app_colors.dart';
+import 'package:to_do_list/widgets/coin_pill.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.store});
@@ -189,21 +190,32 @@ class _ProfileHero extends StatelessWidget {
             style: AppText.greeting,
           ),
           const SizedBox(height: 10),
-          // Streak pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.dangerSubtle,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.danger, width: 1.5),
-            ),
-            child: Text(
-              '🔥 ${store.streak} DAY STREAK!',
-              style: AppText.body.copyWith(
-                fontSize: 14,
-                color: AppColors.danger,
+          // Streak & coin pills
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerSubtle,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.danger, width: 1.5),
+                ),
+                child: Text(
+                  '🔥 ${store.streak} DAY STREAK!',
+                  style: AppText.body.copyWith(
+                    fontSize: 14,
+                    color: AppColors.danger,
+                  ),
+                ),
               ),
-            ),
+              CoinPill(coins: store.coins),
+            ],
           ),
           const SizedBox(height: 14),
           // XP bar

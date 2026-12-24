@@ -36,6 +36,9 @@ class TaskStore extends ChangeNotifier {
   int streak = 0;
   DateTime? lastActive;
   bool earlyBird = false;
+  int coins = 0;
+  String? lastDailyBonusDate;
+  int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
   final List<TaskCategory> categories = [];
   final List<Task> tasks = [];
@@ -218,21 +221,51 @@ class TaskStore extends ChangeNotifier {
     _persist();
   }
 
-  void toggleTask(String id) {
+  int toggleTask(String id) {
     final index = tasks.indexWhere((task) => task.id == id);
-    if (index == -1) return;
+    if (index == -1) return 0;
     final task = tasks[index];
+    var earned = 0;
     if (task.done) {
       if (task.completedAt != null) _bumpDay(task.completedAt!, -1);
-      tasks[index] = task.copyWith(done: false, clearCompletedAt: true);
+      coins = (coins - task.earnedCoins).clamp(0, 1 << 30);
+      tasks[index] = task.copyWith(
+        done: false,
+        clearCompletedAt: true,
+        earnedCoins: 0,
+      );
+      final todayKey = dayKey(DateTime.now());
+      final progress = todayProgress;
+      if (lastDailyBonusDate == todayKey &&
+          (progress.total == 0 || progress.done < progress.total)) {
+        lastDailyBonusDate = null;
+        coins = (coins - 25).clamp(0, 1 << 30);
+      }
     } else {
       final when = DateTime.now();
-      tasks[index] = task.copyWith(done: true, completedAt: when);
+      final taskReward = coinRewardForTask(task, when);
+      tasks[index] = task.copyWith(
+        done: true,
+        completedAt: when,
+        earnedCoins: taskReward,
+      );
       _bumpDay(when, 1);
       if (when.hour < 8) earlyBird = true;
       _extendStreak(dateOnly(when));
+
+      earned = taskReward;
+      final todayKey = dayKey(when);
+      final progress = todayProgress;
+      if (lastDailyBonusDate != todayKey &&
+          progress.total > 0 &&
+          progress.done == progress.total) {
+        lastDailyBonusDate = todayKey;
+        earned += 25;
+      }
+      coins += earned;
     }
     _persist();
+    return earned;
   }
 
   void updateTask({
@@ -309,6 +342,8 @@ class TaskStore extends ChangeNotifier {
     streak = 0;
     lastActive = null;
     earlyBird = false;
+    coins = 0;
+    lastDailyBonusDate = null;
     dailyCounts.clear();
     categories
       ..clear()
@@ -325,6 +360,8 @@ class TaskStore extends ChangeNotifier {
     streak = 12;
     lastActive = dateOnly(DateTime.now());
     earlyBird = true;
+    coins = 120;
+    lastDailyBonusDate = null;
     dailyCounts
       ..clear()
       ..addAll(_sampleWeek());
@@ -473,6 +510,8 @@ class TaskStore extends ChangeNotifier {
         ? null
         : dateFromKey(json['lastActive'] as String);
     earlyBird = json['earlyBird'] as bool? ?? false;
+    coins = (json['coins'] as num?)?.toInt() ?? 0;
+    lastDailyBonusDate = json['lastDailyBonusDate'] as String?;
     dailyCounts
       ..clear()
       ..addAll(
@@ -517,11 +556,13 @@ class TaskStore extends ChangeNotifier {
     'streak': streak,
     'lastActive': lastActive == null ? null : dayKey(lastActive!),
     'earlyBird': earlyBird,
+    'coins': coins,
+    'lastDailyBonusDate': lastDailyBonusDate,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),
   };
 
   String _newId(String prefix) =>
-      '$prefix-${DateTime.now().microsecondsSinceEpoch}';
+      '$prefix-${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
 }

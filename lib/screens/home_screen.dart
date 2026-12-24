@@ -6,6 +6,7 @@ import 'package:to_do_list/screens/manage_categories_screen.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/add_task_sheet.dart';
+import 'package:to_do_list/widgets/coin_pill.dart';
 import 'package:to_do_list/widgets/completion_celebration.dart';
 import 'package:to_do_list/widgets/task_tile.dart';
 
@@ -77,7 +78,7 @@ class _AppShellState extends State<AppShell> {
       HapticFeedback.lightImpact();
     }
 
-    widget.store.toggleTask(id);
+    final earnedCoins = widget.store.toggleTask(id);
 
     if (completing && mounted) {
       final progress = widget.store.todayProgress;
@@ -86,16 +87,17 @@ class _AppShellState extends State<AppShell> {
           ? "All today's missions complete! 🏆"
           : _celebrationMessages[
               _celebrationIndex++ % _celebrationMessages.length];
-      _showCelebration(message);
+      _showCelebration(message, coins: earnedCoins);
     }
   }
 
-  void _showCelebration(String message) {
+  void _showCelebration(String message, {required int coins}) {
     _removeCelebration();
     late final OverlayEntry entry;
     entry = createCompletionCelebrationEntry(
       message: message,
       xp: 10,
+      coins: coins,
       onFinished: () {
         if (_celebrationEntry == entry) {
           _removeCelebration();
@@ -258,6 +260,8 @@ class _HomeBody extends StatelessWidget {
                 ],
               ),
             ),
+            CoinPill(coins: store.coins),
+            const SizedBox(width: 10),
             Semantics(
               button: true,
               label: 'Open profile',
