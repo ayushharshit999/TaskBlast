@@ -83,3 +83,23 @@
    - Declare **"Contains ads"** in Google Play Console App Content.
 3. **Optional "Remove Ads" IAP**:
    - Add `bool adsRemoved = false;` to `TaskStore` and hide the Shop Native Ad when purchased (while keeping optional Rewarded Ads available).
+
+---
+
+## 3. Production Release & Play Console Checklist
+
+### Building with Production AdMob IDs
+Debug and test builds default to Google's official Test IDs. For a Play Store release, pass your real AdMob IDs at build time:
+
+```bash
+flutter build appbundle --release \
+  --dart-define=ADMOB_REWARDED_ID_ANDROID=ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY \
+  --dart-define=ADMOB_NATIVE_ID_ANDROID=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ \
+  -PADMOB_APP_ID=ca-app-pub-XXXXXXXXXXXXXXXX~WWWWWWWWWW
+```
+
+### Google Play Console Steps
+1. **App Content → Ads**: Select **"Yes, my app contains ads"**.
+2. **App Content → Privacy Policy**: Host/link the updated `docs/privacy-policy.html`.
+3. **App Content → Data Safety**: Declare Google AdMob's collected data types (`Device or other IDs` / Advertising ID, `App interactions`, `Diagnostics` for advertising & analytics).
+4. **AdMob Console**: Link your Play Store listing once published and verify `app-ads.txt` if using a developer website.

@@ -18,13 +18,25 @@ abstract final class AdService {
 
   static String get rewardedAdUnitId =>
       !kIsWeb && Platform.isAndroid
-      ? 'ca-app-pub-3940256099942544/5224354917'
-      : 'ca-app-pub-3940256099942544/1712485313';
+      ? const String.fromEnvironment(
+          'ADMOB_REWARDED_ID_ANDROID',
+          defaultValue: 'ca-app-pub-3940256099942544/5224354917',
+        )
+      : const String.fromEnvironment(
+          'ADMOB_REWARDED_ID_IOS',
+          defaultValue: 'ca-app-pub-3940256099942544/1712485313',
+        );
 
   static String get nativeAdUnitId =>
       !kIsWeb && Platform.isAndroid
-      ? 'ca-app-pub-3940256099942544/2247696110'
-      : 'ca-app-pub-3940256099942544/3986624511';
+      ? const String.fromEnvironment(
+          'ADMOB_NATIVE_ID_ANDROID',
+          defaultValue: 'ca-app-pub-3940256099942544/2247696110',
+        )
+      : const String.fromEnvironment(
+          'ADMOB_NATIVE_ID_IOS',
+          defaultValue: 'ca-app-pub-3940256099942544/3986624511',
+        );
 
   static bool get isRewardedReady => _rewardedAd != null;
 
