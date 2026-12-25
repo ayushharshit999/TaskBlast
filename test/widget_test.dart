@@ -715,4 +715,18 @@ void main() {
     expect(day7, (day: 7, coins: 0, freezes: 1));
     expect(store.streakFreezes, 1);
   });
+
+  testWidgets('Quest Shop opens and closes cleanly with NativeAd disabled in tests', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(CoinPill));
+    await tester.pumpAndSettle();
+    expect(find.text('Quest Shop 🛒'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Quest Shop 🛒'), findsNothing);
+  });
 }

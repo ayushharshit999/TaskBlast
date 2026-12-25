@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
@@ -18,10 +19,70 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
+  NativeAd? _nativeAd;
+  bool _nativeAdLoaded = false;
+
   @override
   void initState() {
     super.initState();
     AdService.loadRewardedAd();
+    if (AdService.isSupportedPlatform) {
+      _loadNativeAd();
+    }
+  }
+
+  void _loadNativeAd() {
+    final ad = NativeAd(
+      adUnitId: AdService.nativeAdUnitId,
+      request: const AdRequest(),
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.small,
+        mainBackgroundColor: AppColors.surface,
+        cornerRadius: 18,
+        callToActionTextStyle: NativeTemplateTextStyle(
+          textColor: Colors.white,
+          backgroundColor: AppColors.primary,
+          style: NativeTemplateFontStyle.bold,
+          size: 13,
+        ),
+        primaryTextStyle: NativeTemplateTextStyle(
+          textColor: AppColors.ink,
+          style: NativeTemplateFontStyle.bold,
+          size: 14,
+        ),
+        secondaryTextStyle: NativeTemplateTextStyle(
+          textColor: AppColors.muted,
+          style: NativeTemplateFontStyle.normal,
+          size: 12,
+        ),
+      ),
+      listener: NativeAdListener(
+        onAdLoaded: (ad) {
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() => _nativeAdLoaded = true);
+        },
+        onAdFailedToLoad: (ad, _) {
+          ad.dispose();
+          if (mounted) {
+            setState(() {
+              _nativeAd = null;
+              _nativeAdLoaded = false;
+            });
+          }
+        },
+      ),
+    );
+    _nativeAd = ad;
+    ad.load();
+  }
+
+  @override
+  void dispose() {
+    _nativeAd?.dispose();
+    super.dispose();
   }
 
   @override
@@ -111,6 +172,22 @@ class _ShopScreenState extends State<ShopScreen> {
                     onBuy: () => _handlePurchase(context, item),
                   ),
                   const SizedBox(height: 10),
+                ],
+
+                if (_nativeAdLoaded && _nativeAd != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 112,
+                    clipBehavior: Clip.hardEdge,
+                    decoration: hardShadowCard(
+                      color: AppColors.surface,
+                      borderColor: palette.ink,
+                      radius: 20,
+                      shadowOffset: 4,
+                    ),
+                    child: AdWidget(ad: _nativeAd!),
+                  ),
+                  const SizedBox(height: 8),
                 ],
 
                 const SizedBox(height: 14),

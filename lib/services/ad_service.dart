@@ -11,6 +11,8 @@ abstract final class AdService {
   static bool _loadingRewarded = false;
   static RewardedAd? _rewardedAd;
 
+  static bool get isSupportedPlatform => _isMobile;
+
   static bool get _isMobile =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
