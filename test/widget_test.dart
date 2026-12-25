@@ -612,4 +612,45 @@ void main() {
     final trigger = DisciplineNotifications.computeTaskReminderTime(task);
     expect(trigger, DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 14, 30));
   });
+
+  testWidgets('editing username on Profile updates name cleanly', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(AvatarBadge));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Alex the Great 🌟'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Jordan');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jordan the Great 🌟'), findsOneWidget);
+  });
+
+  testWidgets('Quest Shop lets user change hero name for 0 coins', (
+    tester,
+  ) async {
+    final store = TaskStore.memory()..coins = 0;
+    await tester.pumpWidget(TaskBlastApp(store: store));
+
+    await tester.tap(find.byType(CoinPill));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Change Hero Name'), findsOneWidget);
+    expect(find.text('Current: Alex'), findsOneWidget);
+
+    await tester.tap(find.text('Change Hero Name'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Nova');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.name, 'Nova');
+    expect(find.text('Current: Nova'), findsOneWidget);
+  });
 }

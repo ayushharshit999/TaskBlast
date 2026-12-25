@@ -73,7 +73,15 @@ class ShopScreen extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 // ── Power-Ups ──────────────────────────────────────────────
-                const Text('POWER-UPS ⚡', style: AppText.section),
+                Text(
+                  'POWER-UPS ⚡',
+                  style: AppText.section.copyWith(color: palette.muted),
+                ),
+                const SizedBox(height: 10),
+                _RenameHeroCard(
+                  currentName: store.name,
+                  onTap: () => showEditNameDialog(context, store),
+                ),
                 const SizedBox(height: 10),
                 for (final item in powerUps) ...[
                   _PowerUpCard(
@@ -276,6 +284,86 @@ class ShopScreen extends StatelessWidget {
       return;
     }
     _handlePurchase(context, item);
+  }
+}
+
+class _RenameHeroCard extends StatelessWidget {
+  const _RenameHeroCard({required this.currentName, required this.onTap});
+
+  final String currentName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: hardShadowCard(
+          color: palette.surface,
+          borderColor: palette.ink,
+          radius: 20,
+          shadowOffset: 4,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: palette.accentSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.ink, width: 2),
+              ),
+              child: const Text('✏️', style: TextStyle(fontSize: 24)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Change Hero Name',
+                    style: AppText.body.copyWith(
+                      fontSize: 15,
+                      color: palette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Current: $currentName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.greeting.copyWith(
+                      fontSize: 12,
+                      color: palette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.accentSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.ink, width: 2),
+              ),
+              child: Text(
+                '0 🪙',
+                style: AppText.label.copyWith(
+                  fontSize: 13,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

@@ -160,38 +160,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _editName(BuildContext context) async {
-    final controller = TextEditingController(text: store.name);
-    final next = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.ink, width: 2),
-        ),
-        title: const Text('What should we call you?', style: AppText.title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Your name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (next != null) store.setName(next);
-  }
+  Future<void> _editName(BuildContext context) =>
+      showEditNameDialog(context, store);
 
   Future<void> _editAvatar(BuildContext context) async {
     const avatars = ['😄', '🦊', '🚀', '🦄', '🐱', '⚡', '🐼', '🌟'];
@@ -913,6 +883,68 @@ class _BadgeGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+Future<void> showEditNameDialog(BuildContext context, TaskStore store) async {
+  final next = await showDialog<String>(
+    context: context,
+    builder: (context) => _EditNameDialog(initialName: store.name),
+  );
+  if (next != null) store.setName(next);
+}
+
+class _EditNameDialog extends StatefulWidget {
+  const _EditNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
+    return AlertDialog(
+      backgroundColor: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: palette.ink, width: 2),
+      ),
+      title: Text(
+        'What should we call you?',
+        style: AppText.title.copyWith(color: palette.ink),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        style: AppText.body.copyWith(color: palette.ink),
+        decoration: const InputDecoration(hintText: 'Your name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
