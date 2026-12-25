@@ -5,6 +5,7 @@ import 'package:to_do_list/main.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/models/task_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/services/ad_service.dart';
 import 'package:to_do_list/services/discipline_notifications.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
@@ -652,5 +653,49 @@ void main() {
 
     expect(store.name, 'Nova');
     expect(find.text('Current: Nova'), findsOneWidget);
+  });
+
+  test('AdService safely no-ops in non-mobile test environment', () async {
+    await AdService.initialize();
+    expect(AdService.isRewardedReady, isFalse);
+    expect(await AdService.showRewardedAd(), isFalse);
+  });
+
+  test('rewarded ad coins cap at 10 per day and reset on a new day', () {
+    final store = TaskStore.freshMemory();
+    expect(store.remainingDailyAdRewards, 10);
+
+    for (var i = 0; i < 10; i++) {
+      expect(store.claimAdReward(), 15);
+    }
+    expect(store.coins, 150);
+    expect(store.remainingDailyAdRewards, 0);
+    expect(store.canWatchRewardedAd, isFalse);
+
+    // 11th attempt on same day is blocked.
+    expect(store.claimAdReward(), 0);
+    expect(store.coins, 150);
+
+    // New calendar day resets the 10-ad limit.
+    final yesterday = dateOnly(
+      DateTime.now(),
+    ).subtract(const Duration(days: 1));
+    store.lastAdRewardDate = dayKey(yesterday);
+    expect(store.remainingDailyAdRewards, 10);
+    expect(store.claimAdReward(), 15);
+    expect(store.coins, 165);
+  });
+
+  testWidgets('Quest Shop shows Watch Ad for Coins card with 10/10 left', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TaskBlastApp(store: TaskStore.memory()));
+
+    await tester.tap(find.byType(CoinPill));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Watch Ad for Coins'), findsOneWidget);
+    expect(find.text('10/10 left today'), findsOneWidget);
+    expect(find.text('+15 🪙'), findsOneWidget);
   });
 }

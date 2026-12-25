@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/screens/home_screen.dart';
 import 'package:to_do_list/screens/welcome_screen.dart';
+import 'package:to_do_list/services/ad_service.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(AdService.initialize());
   final store = await TaskStore.load();
   runApp(TaskBlastApp(store: store));
 }

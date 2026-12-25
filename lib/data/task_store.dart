@@ -51,6 +51,8 @@ class TaskStore extends ChangeNotifier {
   String activeThemeId = defaultThemeId;
   int dailyRewardDay = 0;
   String? lastDailyRewardClaimDate;
+  String? lastAdRewardDate;
+  int dailyAdRewardsUsed = 0;
   bool disciplineRemindersEnabled = true;
   int _idCounter = 0;
   final Map<String, int> dailyCounts = {};
@@ -363,6 +365,29 @@ class TaskStore extends ChangeNotifier {
   }
 
   static const dailyRewardCoins = <int>[5, 10, 15, 20, 25, 35, 0];
+  static const maxDailyAdRewards = 10;
+  static const adRewardCoins = 15;
+
+  int get remainingDailyAdRewards {
+    final todayKey = dayKey(DateTime.now());
+    if (lastAdRewardDate != todayKey) return maxDailyAdRewards;
+    return (maxDailyAdRewards - dailyAdRewardsUsed).clamp(0, maxDailyAdRewards);
+  }
+
+  bool get canWatchRewardedAd => remainingDailyAdRewards > 0;
+
+  int claimAdReward() {
+    final todayKey = dayKey(DateTime.now());
+    if (lastAdRewardDate != todayKey) {
+      lastAdRewardDate = todayKey;
+      dailyAdRewardsUsed = 0;
+    }
+    if (dailyAdRewardsUsed >= maxDailyAdRewards) return 0;
+    dailyAdRewardsUsed += 1;
+    coins += adRewardCoins;
+    _persist();
+    return adRewardCoins;
+  }
 
   bool get canClaimDailyReward =>
       onboardingComplete &&
@@ -492,6 +517,8 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = defaultThemeId;
     dailyRewardDay = 0;
     lastDailyRewardClaimDate = null;
+    lastAdRewardDate = null;
+    dailyAdRewardsUsed = 0;
     disciplineRemindersEnabled = true;
     dailyCounts.clear();
     categories
@@ -520,6 +547,8 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = defaultThemeId;
     dailyRewardDay = 1;
     lastDailyRewardClaimDate = dayKey(DateTime.now());
+    lastAdRewardDate = null;
+    dailyAdRewardsUsed = 0;
     disciplineRemindersEnabled = true;
     dailyCounts
       ..clear()
@@ -686,6 +715,8 @@ class TaskStore extends ChangeNotifier {
     activeThemeId = json['activeThemeId'] as String? ?? defaultThemeId;
     dailyRewardDay = (json['dailyRewardDay'] as num?)?.toInt() ?? 0;
     lastDailyRewardClaimDate = json['lastDailyRewardClaimDate'] as String?;
+    lastAdRewardDate = json['lastAdRewardDate'] as String?;
+    dailyAdRewardsUsed = (json['dailyAdRewardsUsed'] as num?)?.toInt() ?? 0;
     disciplineRemindersEnabled =
         json['disciplineRemindersEnabled'] as bool? ?? true;
     dailyCounts
@@ -743,6 +774,8 @@ class TaskStore extends ChangeNotifier {
     'activeThemeId': activeThemeId,
     'dailyRewardDay': dailyRewardDay,
     'lastDailyRewardClaimDate': lastDailyRewardClaimDate,
+    'lastAdRewardDate': lastAdRewardDate,
+    'dailyAdRewardsUsed': dailyAdRewardsUsed,
     'disciplineRemindersEnabled': disciplineRemindersEnabled,
     'dailyCounts': dailyCounts,
     'categories': categories.map((category) => category.toJson()).toList(),

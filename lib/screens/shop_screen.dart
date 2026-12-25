@@ -3,17 +3,30 @@ import 'package:flutter/services.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/shop_models.dart';
 import 'package:to_do_list/screens/profile_screen.dart';
+import 'package:to_do_list/services/ad_service.dart';
 import 'package:to_do_list/services/celebration_sound.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 import 'package:to_do_list/widgets/coin_pill.dart';
 
-class ShopScreen extends StatelessWidget {
+class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key, required this.store});
 
   final TaskStore store;
 
   @override
+  State<ShopScreen> createState() => _ShopScreenState();
+}
+
+class _ShopScreenState extends State<ShopScreen> {
+  @override
+  void initState() {
+    super.initState();
+    AdService.loadRewardedAd();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final store = widget.store;
     final powerUps = shopCatalog
         .where((i) => i.category == ShopCategory.powerUp)
         .toList();
@@ -81,6 +94,11 @@ class ShopScreen extends StatelessWidget {
                 _RenameHeroCard(
                   currentName: store.name,
                   onTap: () => showEditNameDialog(context, store),
+                ),
+                const SizedBox(height: 10),
+                _WatchAdCard(
+                  remaining: store.remainingDailyAdRewards,
+                  onTap: () => _handleWatchAd(context),
                 ),
                 const SizedBox(height: 10),
                 for (final item in powerUps) ...[
@@ -250,7 +268,45 @@ class ShopScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _handleWatchAd(BuildContext context) async {
+    final store = widget.store;
+    if (!store.canWatchRewardedAd) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Daily limit of ${TaskStore.maxDailyAdRewards} ads reached! Come back tomorrow 🪙',
+            ),
+          ),
+        );
+      return;
+    }
+
+    final earned = await AdService.showRewardedAd();
+    if (!context.mounted) return;
+    if (earned) {
+      final gained = store.claimAdReward();
+      HapticFeedback.mediumImpact();
+      CelebrationSound.play(store.activeCelebrationId);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text('🎬 +$gained 🪙 earned!')),
+        );
+    } else {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Ad is loading — try again in a moment!'),
+          ),
+        );
+    }
+  }
+
   void _handlePurchase(BuildContext context, ShopItem item) {
+    final store = widget.store;
     final ok = store.purchaseItem(item);
     HapticFeedback.lightImpact();
     if (ok && item.category == ShopCategory.celebration) {
@@ -265,11 +321,18 @@ class ShopScreen extends StatelessWidget {
                 ? '${item.emoji} Bought ${item.title}!'
                 : 'Need ${item.price - store.coins} more coins 🪙',
           ),
+          action: (!ok && store.canWatchRewardedAd)
+              ? SnackBarAction(
+                  label: 'Watch Ad (+${TaskStore.adRewardCoins} 🪙)',
+                  onPressed: () => _handleWatchAd(context),
+                )
+              : null,
         ),
       );
   }
 
   void _handleCosmeticTap(BuildContext context, ShopItem item) {
+    final store = widget.store;
     if (store.isItemUnlocked(item)) {
       store.equipItem(item);
       HapticFeedback.lightImpact();
@@ -284,6 +347,87 @@ class ShopScreen extends StatelessWidget {
       return;
     }
     _handlePurchase(context, item);
+  }
+}
+
+class _WatchAdCard extends StatelessWidget {
+  const _WatchAdCard({required this.remaining, required this.onTap});
+
+  final int remaining;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppThemePalette.of(context);
+    final available = remaining > 0;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: hardShadowCard(
+          color: palette.surface,
+          borderColor: palette.ink,
+          radius: 20,
+          shadowOffset: 4,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: palette.primarySubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.ink, width: 2),
+              ),
+              child: const Text('🎬', style: TextStyle(fontSize: 24)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Watch Ad for Coins',
+                    style: AppText.body.copyWith(
+                      fontSize: 15,
+                      color: palette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    available
+                        ? '$remaining/${TaskStore.maxDailyAdRewards} left today'
+                        : 'Daily limit reached · Back tomorrow',
+                    style: AppText.greeting.copyWith(
+                      fontSize: 12,
+                      color: palette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: available ? AppColors.warningSubtle : AppColors.disabled,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.ink, width: 2),
+              ),
+              child: Text(
+                '+${TaskStore.adRewardCoins} 🪙',
+                style: AppText.label.copyWith(
+                  fontSize: 13,
+                  color: available ? AppColors.ink : AppColors.disabledText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
