@@ -51,6 +51,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Future<void> _runLaunchDialogs() async {
     if (!mounted) return;
     DisciplineNotifications.sync(widget.store, requestPermission: true);
+    DisciplineNotifications.syncTaskReminders(widget.store);
     if (widget.store.pendingWelcomeBack != WelcomeBackKind.none) {
       await showWelcomeBackDialog(context, widget.store);
     }
@@ -64,6 +65,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed ||
         state == AppLifecycleState.paused) {
       DisciplineNotifications.sync(widget.store);
+      DisciplineNotifications.syncTaskReminders(widget.store);
     }
   }
 
@@ -114,6 +116,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
     final earnedCoins = widget.store.toggleTask(id);
     DisciplineNotifications.sync(widget.store);
+    DisciplineNotifications.syncTaskReminders(widget.store);
 
     if (completing && mounted) {
       final progress = widget.store.todayProgress;
@@ -147,6 +150,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _deleteTask(Task task) {
     final removed = widget.store.deleteTask(task.id);
     if (removed == null || !mounted) return;
+    DisciplineNotifications.syncTaskReminders(widget.store);
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
@@ -154,7 +158,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           content: const Text('Poof! Mission removed ✨'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => widget.store.restoreTask(removed),
+            onPressed: () {
+              widget.store.restoreTask(removed);
+              DisciplineNotifications.syncTaskReminders(widget.store);
+            },
           ),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:to_do_list/data/task_store.dart';
 import 'package:to_do_list/models/task_models.dart';
+import 'package:to_do_list/services/discipline_notifications.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
 Future<void> showAddTaskSheet(BuildContext context, TaskStore store) {
@@ -51,9 +52,22 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   late DateTime _due = widget.editTask?.due ?? dateOnly(DateTime.now());
   late Priority _priority = widget.editTask?.priority ?? Priority.medium;
   late bool _reminder = widget.editTask?.reminder ?? true;
+  late TimeOfDay _reminderTime = _initialReminderTime();
   bool _showError = false;
 
   bool get _isEditing => widget.editTask != null;
+
+  TimeOfDay _initialReminderTime() {
+    final edit = widget.editTask;
+    if (edit?.reminderHour != null && edit?.reminderMinute != null) {
+      return TimeOfDay(
+        hour: edit!.reminderHour!,
+        minute: edit.reminderMinute!,
+      );
+    }
+    final nextHour = DateTime.now().add(const Duration(hours: 1));
+    return TimeOfDay(hour: nextHour.hour, minute: (nextHour.minute ~/ 5) * 5);
+  }
 
   @override
   void dispose() {
@@ -73,11 +87,21 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
     if (picked != null) setState(() => _due = dateOnly(picked));
   }
 
+  Future<void> _pickReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminderTime,
+    );
+    if (picked != null) setState(() => _reminderTime = picked);
+  }
+
   void _submit() {
     if (!_titleOk) {
       setState(() => _showError = true);
       return;
     }
+    final hour = _reminder ? _reminderTime.hour : null;
+    final minute = _reminder ? _reminderTime.minute : null;
     if (_isEditing) {
       widget.store.updateTask(
         id: widget.editTask!.id,
@@ -86,6 +110,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         due: _due,
         priority: _priority,
         reminder: _reminder,
+        reminderHour: hour,
+        reminderMinute: minute,
       );
     } else {
       widget.store.addTask(
@@ -94,8 +120,14 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         due: _due,
         priority: _priority,
         reminder: _reminder,
+        reminderHour: hour,
+        reminderMinute: minute,
       );
     }
+    DisciplineNotifications.syncTaskReminders(
+      widget.store,
+      requestPermission: _reminder,
+    );
     Navigator.of(context).pop();
   }
 
@@ -290,6 +322,42 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                   ),
                 ],
               ),
+              if (_reminder) ...[
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: _pickReminderTime,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningSubtle,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.ink, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        const Text('⏰', style: TextStyle(fontSize: 16)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Remind at ${_reminderTime.format(context)}',
+                            style: AppText.label.copyWith(fontSize: 13),
+                          ),
+                        ),
+                        Text(
+                          'Change',
+                          style: AppText.label.copyWith(
+                            fontSize: 12,
+                            color: AppColors.primaryHover,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
 
               // ── CTA ───────────────────────────────────────────────────

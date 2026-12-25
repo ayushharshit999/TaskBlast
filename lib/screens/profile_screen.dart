@@ -90,28 +90,16 @@ class ProfileScreen extends StatelessWidget {
           ),
           child: Row(
             children: [
-              GestureDetector(
-                onTap: () {
-                  DisciplineNotifications.sendTest(store.streak);
-                  ScaffoldMessenger.of(context)
-                    ..clearSnackBars()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('🔔 Test discipline notification sent!'),
-                      ),
-                    );
-                },
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.warningSubtle,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: palette.ink, width: 1.5),
-                  ),
-                  child: const Text('🔔', style: TextStyle(fontSize: 20)),
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.warningSubtle,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: palette.ink, width: 1.5),
                 ),
+                child: const Text('🔔', style: TextStyle(fontSize: 20)),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -31,6 +31,10 @@ class TaskTile extends StatelessWidget {
     final dueLabel = isSameDay(task.due, DateTime.now())
         ? ''
         : ' · ${prettyDate(task.due)}';
+    final reminderLabel =
+        (task.reminder && !task.done && task.reminderHour != null)
+        ? ' · ⏰ ${TimeOfDay(hour: task.reminderHour!, minute: task.reminderMinute ?? 0).format(context)}'
+        : '';
 
     return GestureDetector(
       onTap: onTap,
@@ -77,7 +81,7 @@ class TaskTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${category.emoji} ${category.name}$dueLabel',
+                    '${category.emoji} ${category.name}$dueLabel$reminderLabel',
                     style: AppText.greeting.copyWith(
                       fontSize: 13,
                       color: palette.muted,

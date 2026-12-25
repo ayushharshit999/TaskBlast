@@ -181,6 +181,8 @@ class TaskStore extends ChangeNotifier {
     required DateTime due,
     required Priority priority,
     required bool reminder,
+    int? reminderHour,
+    int? reminderMinute,
   }) {
     tasks.insert(
       0,
@@ -191,6 +193,8 @@ class TaskStore extends ChangeNotifier {
         due: dateOnly(due),
         priority: priority,
         reminder: reminder,
+        reminderHour: reminder ? reminderHour : null,
+        reminderMinute: reminder ? reminderMinute : null,
       ),
     );
     _persist();
@@ -295,6 +299,8 @@ class TaskStore extends ChangeNotifier {
     required DateTime due,
     required Priority priority,
     required bool reminder,
+    int? reminderHour,
+    int? reminderMinute,
   }) {
     final index = tasks.indexWhere((task) => task.id == id);
     if (index == -1) return;
@@ -304,6 +310,9 @@ class TaskStore extends ChangeNotifier {
       due: dateOnly(due),
       priority: priority,
       reminder: reminder,
+      reminderHour: reminder ? reminderHour : null,
+      reminderMinute: reminder ? reminderMinute : null,
+      clearReminderTime: !reminder,
     );
     _persist();
   }

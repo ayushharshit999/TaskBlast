@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:to_do_list/data/task_store.dart';
+import 'package:to_do_list/models/task_models.dart';
 
 /// Computes up to [count] 3-hour inactivity notification timestamps starting
 /// from [now], shifting any slot that falls in quiet hours (22:00–08:00)
 /// to 08:00 AM.
 List<DateTime> computeDisciplineSchedule({
   required DateTime now,
-  int count = 6,
+  int count = 12,
 }) {
   final slots = <DateTime>[];
   var cursor = now;
@@ -71,12 +72,6 @@ abstract final class DisciplineNotifications {
       return;
     }
 
-    final progress = store.todayProgress;
-    if (progress.total > 0 && progress.done == progress.total) {
-      await cancelAll();
-      return;
-    }
-
     final slots = computeDisciplineSchedule(now: DateTime.now());
     final copy = disciplineMessages(store.streak);
     final items = [
@@ -111,17 +106,43 @@ abstract final class DisciplineNotifications {
     }
   }
 
-  static Future<void> sendTest(int streak) async {
-    final msg = disciplineMessages(streak).first;
+  static Future<void> syncTaskReminders(
+    TaskStore store, {
+    bool requestPermission = false,
+  }) async {
+    final now = DateTime.now();
+    final items = <Map<String, Object>>[];
+    for (final task in store.tasks) {
+      if (task.done || !task.reminder) continue;
+      final trigger = computeTaskReminderTime(task);
+      if (!trigger.isAfter(now)) continue;
+      items.add({
+        'id': 1000 + (task.id.hashCode.abs() % 100000),
+        'triggerAtMillis': trigger.millisecondsSinceEpoch,
+        'title': 'Mission Reminder ⏰',
+        'body': task.title,
+      });
+    }
+
     try {
-      await _channel.invokeMethod<void>('testNow', {
-        'title': msg.title,
-        'body': msg.body,
+      await _channel.invokeMethod<void>('scheduleTasks', {
+        'requestPermission': requestPermission && items.isNotEmpty,
+        'items': items,
       });
     } on MissingPluginException {
       // No-op in tests / unsupported platforms.
     } catch (_) {
       // Ignore errors.
     }
+  }
+
+  static DateTime computeTaskReminderTime(Task task) {
+    return DateTime(
+      task.due.year,
+      task.due.month,
+      task.due.day,
+      task.reminderHour ?? 9,
+      task.reminderMinute ?? 0,
+    );
   }
 }

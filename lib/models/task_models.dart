@@ -66,6 +66,8 @@ class Task {
     required this.due,
     this.priority = Priority.none,
     this.reminder = false,
+    this.reminderHour,
+    this.reminderMinute,
     this.done = false,
     this.completedAt,
     this.earnedCoins = 0,
@@ -77,6 +79,8 @@ class Task {
   final DateTime due;
   final Priority priority;
   final bool reminder;
+  final int? reminderHour;
+  final int? reminderMinute;
   final bool done;
   final DateTime? completedAt;
   final int earnedCoins;
@@ -87,6 +91,9 @@ class Task {
     DateTime? due,
     Priority? priority,
     bool? reminder,
+    int? reminderHour,
+    int? reminderMinute,
+    bool clearReminderTime = false,
     bool? done,
     DateTime? completedAt,
     bool clearCompletedAt = false,
@@ -99,6 +106,12 @@ class Task {
       due: due ?? this.due,
       priority: priority ?? this.priority,
       reminder: reminder ?? this.reminder,
+      reminderHour: clearReminderTime
+          ? null
+          : reminderHour ?? this.reminderHour,
+      reminderMinute: clearReminderTime
+          ? null
+          : reminderMinute ?? this.reminderMinute,
       done: done ?? this.done,
       completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
       earnedCoins: earnedCoins ?? this.earnedCoins,
@@ -112,6 +125,8 @@ class Task {
     'due': dayKey(due),
     'priority': priority.name,
     'reminder': reminder,
+    'reminderHour': reminderHour,
+    'reminderMinute': reminderMinute,
     'done': done,
     'completedAt': completedAt?.toIso8601String(),
     'earnedCoins': earnedCoins,
@@ -125,6 +140,8 @@ class Task {
       due: dateFromKey(json['due'] as String),
       priority: Priority.parse(json['priority'] as String),
       reminder: json['reminder'] as bool? ?? false,
+      reminderHour: (json['reminderHour'] as num?)?.toInt(),
+      reminderMinute: (json['reminderMinute'] as num?)?.toInt(),
       done: json['done'] as bool? ?? false,
       completedAt: json['completedAt'] == null
           ? null

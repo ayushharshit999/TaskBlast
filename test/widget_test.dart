@@ -590,4 +590,26 @@ void main() {
     expect(store.streak, 0);
     expect(store.bestStreak, 6);
   });
+
+  test('task reminder stores hour/minute and computes trigger timestamp', () {
+    final store = TaskStore.freshMemory();
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    store.addTask(
+      title: 'Call dentist',
+      categoryId: 'health',
+      due: tomorrow,
+      priority: Priority.medium,
+      reminder: true,
+      reminderHour: 14,
+      reminderMinute: 30,
+    );
+
+    final task = store.tasks.first;
+    expect(task.reminder, isTrue);
+    expect(task.reminderHour, 14);
+    expect(task.reminderMinute, 30);
+
+    final trigger = DisciplineNotifications.computeTaskReminderTime(task);
+    expect(trigger, DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 14, 30));
+  });
 }
