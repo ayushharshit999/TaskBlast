@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:to_do_list/data/task_store.dart';
+import 'package:to_do_list/services/ad_service.dart';
 import 'package:to_do_list/services/celebration_sound.dart';
 import 'package:to_do_list/theme/app_colors.dart';
 
@@ -95,6 +96,53 @@ Future<void> showDailyRewardDialog(BuildContext context, TaskStore store) {
                     // ── Day 7 Grand Prize ───────────────────────────────────
                     _DaySevenCard(isToday: isDay7),
                     const SizedBox(height: 16),
+
+                    // ── Optional 2x Rewarded Ad CTA (Days 1-6) ─────────────
+                    if (!isDay7 &&
+                        AdService.isRewardedReady &&
+                        store.canWatchRewardedAd) ...[
+                      GestureDetector(
+                        onTap: () async {
+                          final earned = await AdService.showRewardedAd();
+                          if (!dialogContext.mounted) return;
+                          if (earned) {
+                            store.claimDailyReward(doubled: true);
+                            HapticFeedback.mediumImpact();
+                            CelebrationSound.play(store.activeCelebrationId);
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            ScaffoldMessenger.of(dialogContext)
+                              ..clearSnackBars()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Ad closed early — claim your reward below!',
+                                  ),
+                                ),
+                              );
+                          }
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          alignment: Alignment.center,
+                          decoration: hardShadowCard(
+                            color: AppColors.warningSubtle,
+                            borderColor: palette.ink,
+                            radius: 16,
+                            shadowOffset: 4,
+                          ),
+                          child: Text(
+                            'Claim 2× (+${rewardCoins * 2} 🪙) 🎬',
+                            style: AppText.button.copyWith(
+                              fontSize: 16,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
 
                     // ── Claim CTA ───────────────────────────────────────────
                     GestureDetector(

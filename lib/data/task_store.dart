@@ -403,12 +403,12 @@ class TaskStore extends ChangeNotifier {
     return 1;
   }
 
-  ({int day, int coins, int freezes}) claimDailyReward() {
+  ({int day, int coins, int freezes}) claimDailyReward({bool doubled = false}) {
     if (!canClaimDailyReward) {
       return (day: dailyRewardDay, coins: 0, freezes: 0);
     }
     final day = nextDailyRewardDay;
-    final rewardCoins = dailyRewardCoins[day - 1];
+    final rewardCoins = dailyRewardCoins[day - 1] * (doubled ? 2 : 1);
     final rewardFreezes = day == 7 ? 1 : 0;
     coins += rewardCoins;
     streakFreezes += rewardFreezes;

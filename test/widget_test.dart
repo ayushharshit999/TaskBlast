@@ -698,4 +698,21 @@ void main() {
     expect(find.text('10/10 left today'), findsOneWidget);
     expect(find.text('+15 🪙'), findsOneWidget);
   });
+
+  test('claimDailyReward(doubled: true) doubles Days 1-6 and keeps Day 7 at 1 freeze', () {
+    final store = TaskStore.freshMemory()..onboardingComplete = true;
+    final yesterdayKey = dayKey(
+      dateOnly(DateTime.now()).subtract(const Duration(days: 1)),
+    );
+
+    final day1 = store.claimDailyReward(doubled: true);
+    expect(day1, (day: 1, coins: 10, freezes: 0));
+    expect(store.coins, 10);
+
+    store.dailyRewardDay = 6;
+    store.lastDailyRewardClaimDate = yesterdayKey;
+    final day7 = store.claimDailyReward(doubled: true);
+    expect(day7, (day: 7, coins: 0, freezes: 1));
+    expect(store.streakFreezes, 1);
+  });
 }
